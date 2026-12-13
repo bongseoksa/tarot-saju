@@ -109,19 +109,21 @@ export default function HistoryPage() {
       )}
 
       {/* Empty State */}
-      <section className="mt-8 flex flex-col items-center gap-4 rounded-2xl bg-surface-container py-10 text-center">
-        <div className="w-32 sm:w-40">
-          <img src={mascotWait} alt="빈 히스토리 마스코트" className="h-auto w-full" />
-        </div>
-        <p className="font-semibold text-on-surface">여기는 아직 비어있어요.</p>
-        <p className="text-sm text-on-surface-variant">점 하나 찍으러 가볼까요?</p>
-        <Link
-          to="/"
-          className="rounded-full bg-secondary px-8 py-3 text-sm font-semibold text-on-secondary"
-        >
-          타로 보러 가기
-        </Link>
-      </section>
+      {results.length === 0 && (
+        <section className="mt-8 flex flex-col items-center gap-4 rounded-2xl bg-surface-container py-10 text-center">
+          <div className="w-32 sm:w-40">
+            <img src={mascotWait} alt="빈 히스토리 마스코트" className="h-auto w-full" />
+          </div>
+          <p className="font-semibold text-on-surface">여기는 아직 비어있어요.</p>
+          <p className="text-sm text-on-surface-variant">점 하나 찍으러 가볼까요?</p>
+          <Link
+            to="/"
+            className="rounded-full bg-secondary px-8 py-3 text-sm font-semibold text-on-secondary"
+          >
+            타로 보러 가기
+          </Link>
+        </section>
+      )}
     </div>
   );
 }
