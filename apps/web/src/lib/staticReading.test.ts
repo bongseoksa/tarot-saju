@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { TAROT_CARDS } from "@tarot-saju/shared";
 import type { TarotCard } from "@tarot-saju/shared";
-import { buildStaticPosition, buildStaticSummary } from "@/lib/staticReading";
+import { buildStaticOneLiner, buildStaticPosition, buildStaticSummary } from "@/lib/staticReading";
 
 const fool = TAROT_CARDS.find((c) => c.id === 0)!;
 const magician = TAROT_CARDS.find((c) => c.id === 1)!;
@@ -29,6 +29,20 @@ describe("buildStaticPosition", () => {
   it("omits the hint when there are no context hints", () => {
     const card: TarotCard = { ...fool, contextHints: undefined };
     expect(buildStaticPosition(card, false, "과거", "love")).toBe("과거의 광대: 새로운 시작, 순수함.");
+  });
+});
+
+describe("buildStaticOneLiner", () => {
+  it("names the highlighted card's first keyword in a short line", () => {
+    const line = buildStaticOneLiner([
+      { card: fool, isReversed: false },
+      { card: magician, isReversed: true },
+    ]);
+    expect(line).toBe(`'${first(magician.meaningReversed)}'에 마음을 둘 때예요`);
+  });
+
+  it("returns an empty string for no cards", () => {
+    expect(buildStaticOneLiner([])).toBe("");
   });
 });
 

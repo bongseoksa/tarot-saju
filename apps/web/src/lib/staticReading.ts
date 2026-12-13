@@ -58,3 +58,14 @@ export function buildStaticSummary(
 
   return `${names}의 흐름이에요. 지금은 '${firstKeyword}'에 마음을 두어 보세요.`;
 }
+
+/**
+ * Short static one-liner used when the LLM summary is unavailable.
+ * Highlights the same card as buildStaticSummary.
+ */
+export function buildStaticOneLiner(entries: { card: TarotCard; isReversed: boolean }[]): string {
+  if (entries.length === 0) return "";
+  const target = entries[1] ?? entries[0];
+  const source = target.isReversed ? target.card.meaningReversed : target.card.meaningUpright;
+  return `'${source.split(",")[0].trim()}'에 마음을 둘 때예요`;
+}
