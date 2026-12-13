@@ -28,7 +28,7 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const { themeId, cards } = await req.json();
+    const { themeId, cards, mode } = await req.json();
 
     if (!themeId || !Array.isArray(cards) || cards.length === 0) {
       return new Response(
@@ -41,7 +41,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const prompt = buildPrompt(
-      { themeId, cards },
+      { themeId, cards, mode: mode === "summary" ? "summary" : "full" },
       TAROT_CARDS,
       THREE_CARD_SPREAD,
     );

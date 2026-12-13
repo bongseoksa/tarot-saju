@@ -24,6 +24,7 @@ export type {
 export {
   SYSTEM_PROMPT,
   THREE_CARD_FORMAT,
+  SUMMARY_FORMAT,
   buildPrompt,
   parseResponse,
   validateResponse,

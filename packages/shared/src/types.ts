@@ -48,6 +48,7 @@ export interface TarotTheme {
 export interface ReadingRequest {
   themeId: string;
   cards: DrawnCard[];
+  mode?: "full" | "summary";
 }
 
 export interface DrawnCard {
