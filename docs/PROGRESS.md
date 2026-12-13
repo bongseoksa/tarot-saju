@@ -171,6 +171,7 @@ Sprint 0                Sprint 1                    Sprint 2        Sprint 3
 | 요약 프롬프트 모드 (2026-12-14) | D-v1 2단계 계약(`docs/specs/08-business-model.md` 8장) 1차. `InterpretRequest`, `ReadingRequest`에 `mode?: "full" \| "summary"`, `SUMMARY_FORMAT`(`### 종합 조언`, `### 한줄 요약`만), `buildPrompt`가 summary면 요약 형식 사용. Edge Function `interpret`와 `scripts/local-proxy.mjs`가 `mode`를 받는다. 응답 형식은 그대로. 실측(gemma4:12b, 이 장비, 같은 카드): summary 첫 조각 3.9초, 전체 16.4초, 466자, 형식 준수 / full 4.0초, 22.5초, 854자. 화면 연결은 다음 단계. 총 91건 통과 |
 | 종합 조언 스트림 훅 (2026-12-14) | `apps/web/src/hooks/useSummaryStream.ts`: summary 모드로 요청, 15초 안에 첫 조각이 없거나 오류, 빈 응답이면 정적 문구로 대체하고 늦은 응답은 버린다. `summary_ready { source, latency_ms }` 한 번 기록. 매 렌더 새 배열을 넘겨도 요청은 한 번. 테스트 8건. 화면 연결은 다음 단계. 총 99건 통과 |
 | D-v1 결과 화면 (2026-12-14) | `ResultPage`: 카드별 해석은 `buildStaticPosition`으로 첫 렌더에 바로, '종합 조언'은 따로 늘 보이는 영역(`aria-live`)에서 `useSummaryStream`으로 스트리밍, 15초나 실패 시 `buildStaticSummary`, `buildStaticOneLiner`로 대체. 전체 화면 로딩과 오류 화면 제거. 저장, 공유는 기존 4섹션 형식 유지. 결과 화면이 열릴 때 읽기 상태를 복사(카드 선택 화면이 떠나며 저장소를 비워 화면이 비던 문제, Chrome 검증에서 발견). 한 줄 요약 자리를 미리 잡아 완료 시 화면이 밀리지 않게 함. Chrome 검증: 정적 해석 9ms, LLM 종합 조언 2.7초, 20초 지연 시 15.0초에 대체, 기록 저장과 다시 열기, 광고 동작 유지. 총 106건 통과 |
+| 기록 화면 빈 상태 수정 (2026-12-14) | `HistoryPage`가 기록이 있어도 "여기는 아직 비어있어요." 안내를 함께 보여 주던 문제. 기록이 없을 때만 보이게 함(Chrome 검증에서 발견). 테스트 `HistoryPage.test.tsx` 2건. 총 108건 통과 |
 
 ---
 
