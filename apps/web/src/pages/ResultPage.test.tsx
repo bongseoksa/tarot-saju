@@ -51,12 +51,12 @@ describe("ResultPage", () => {
   // ("Rendered fewer hooks than expected") once loading finished.
   it("renders the result after loading finishes", async () => {
     const done = JSON.stringify({
-      interpretation: "### 과거 해석\n지난 일\n### 현재 해석\n지금 일",
+      interpretation: "### 종합 조언\n천천히 가도 괜찮은 하루예요.",
       summary: "오늘은 천천히 가도 괜찮아요",
     });
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       sseResponse([
-        'data: {"type":"chunk","data":"### 과거 해석\\n"}',
+        'data: {"type":"chunk","data":"### 종합 조언\\n"}',
         `data: ${JSON.stringify({ type: "done", data: done })}`,
       ]),
     );
@@ -67,11 +67,14 @@ describe("ResultPage", () => {
     expect(screen.getByRole("button", { name: "공유하기" })).toBeInTheDocument();
   });
 
-  it("renders the error state without crashing", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("fail", { status: 500 }));
+  // D-v1: a failed LLM call falls back to static text, so the result always shows.
+  it("shows the static fallback instead of an error screen when the server fails", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("fail", { status: 500 }));
 
     renderResult("result-error");
 
-    expect(await screen.findByText("홈으로 돌아가기")).toBeInTheDocument();
+    expect(await screen.findByText(/의 흐름이에요/)).toBeInTheDocument();
+    expect(screen.queryByText("홈으로 돌아가기")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "공유하기" })).toBeInTheDocument();
   });
 });

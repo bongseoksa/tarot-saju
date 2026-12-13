@@ -1,19 +1,18 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useParams, Link, useLocation, useNavigate } from "react-router";
 import { useReadingStore } from "@/stores/useReadingStore";
 import { useHistoryStore } from "@/stores/useHistoryStore";
 import { getCardById, getCardImageUrl } from "@/utils/cardUtils";
-import { requestInterpretation } from "@/utils/sseClient";
 import { saveSharedReading } from "@/lib/shareService";
-import type { InterpretResult } from "@tarot-saju/shared";
 import { THEMES } from "@tarot-saju/shared";
-import LoadingScreen from "@/components/LoadingScreen";
 import mascotIdle from "@/assets/mascot/mascot-idle.png";
 import { track } from "@/lib/analytics";
 import InterstitialSlot from "@/components/ads/InterstitialSlot";
 import BannerSlot from "@/components/ads/BannerSlot";
+import { useSummaryStream } from "@/hooks/useSummaryStream";
+import { buildStaticOneLiner, buildStaticPosition, buildStaticSummary } from "@/lib/staticReading";
 
-const SECTION_LABELS = ["과거 해석", "현재 해석", "미래 해석", "종합 조언"];
+const ADVICE_TITLE = "종합 조언";
 
 function parseSections(text: string) {
   const sections: { title: string; content: string }[] = [];
@@ -31,15 +30,15 @@ function parseSections(text: string) {
 
 export default function ResultPage() {
   const { resultId } = useParams<{ resultId: string }>();
-  const { themeId, cards } = useReadingStore();
+  // Snapshot the reading on mount: ReadingPage resets the store when it unmounts,
+  // which happens right after it navigates here.
+  const [{ themeId, cards }] = useState(() => {
+    const { themeId: id, cards: drawn } = useReadingStore.getState();
+    return { themeId: id, cards: drawn };
+  });
   const addResult = useHistoryStore((s) => s.addResult);
   const storedResult = useHistoryStore((s) => s.getResult(resultId ?? ""));
 
-  const [interpretation, setInterpretation] = useState("");
-  const [summary, setSummary] = useState("");
-  const [isStreaming, setIsStreaming] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [openSection, setOpenSection] = useState(0);
   const [sharing, setSharing] = useState(false);
   const [shareToast, setShareToast] = useState("");
@@ -50,11 +49,55 @@ export default function ResultPage() {
   );
   const navigate = useNavigate();
   const resultViewTracked = useRef(false);
-  // Whether this page opened a saved reading (not one that was just saved after streaming).
-  const openedFromStore = useRef(!!storedResult);
+  const savedRef = useRef(false);
 
   const theme = THEMES.find((t) => t.id === (storedResult?.request.themeId ?? themeId));
   const isFromStore = !!storedResult;
+  // Whether this page opened a saved reading (not one that was just saved after streaming).
+  const openedFromStore = useRef(!!storedResult);
+  const isLive = !openedFromStore.current;
+
+  // D-v1 (docs/specs/08-business-model.md section 8): per-position readings are static and
+  // shown at once; only the overall advice comes from the LLM, with a static fallback.
+  const displayCards = isLive ? cards : storedResult!.request.cards;
+  const positionLabels = useMemo(() => theme?.positions ?? ["과거", "현재", "미래"], [theme]);
+  const entries = useMemo(
+    () =>
+      displayCards.flatMap((dc) => {
+        const card = getCardById(dc.cardId);
+        return card ? [{ card, isReversed: dc.isReversed }] : [];
+      }),
+    [displayCards],
+  );
+  const staticSections = useMemo(
+    () =>
+      theme
+        ? entries.map((e, i) => ({
+            title: `${positionLabels[i]} 해석`,
+            content: buildStaticPosition(e.card, e.isReversed, positionLabels[i], theme.category),
+          }))
+        : [],
+    [entries, positionLabels, theme],
+  );
+
+  const stream = useSummaryStream({
+    themeId: themeId ?? "",
+    cards,
+    enabled: isLive && !!theme && cards.length >= 3,
+    fallback: { advice: buildStaticSummary(entries), summary: buildStaticOneLiner(entries) },
+  });
+  const isStreaming = isLive && (stream.status === "connecting" || stream.status === "streaming");
+
+  const storedSections = isLive ? [] : parseSections(storedResult!.interpretation);
+  const positionSections = isLive ? staticSections : storedSections.filter((sec) => sec.title !== ADVICE_TITLE);
+  const advice = isLive
+    ? stream.advice
+    : (storedSections.find((sec) => sec.title === ADVICE_TITLE)?.content ?? "");
+  const summary = isLive ? stream.summary : storedResult!.summary;
+  // Saved and shared text keeps the original four-section format.
+  const interpretation = [...positionSections, { title: ADVICE_TITLE, content: advice }]
+    .map((sec) => `### ${sec.title}\n${sec.content}`)
+    .join("\n");
 
   // --- Hooks must be called before conditional returns ---
   const handleShare = useCallback(async () => {
@@ -99,88 +142,26 @@ export default function ResultPage() {
     }
   }, [location.state, location.pathname, navigate]);
 
+  // Save a fresh reading to history once its advice is final (LLM or fallback).
   useEffect(() => {
-    if (storedResult) {
-      setInterpretation(storedResult.interpretation);
-      setSummary(storedResult.summary);
-      return;
-    }
-
-    if (!themeId || cards.length < 3) return;
-
-    setIsLoading(true);
-    setIsStreaming(true);
-    const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/interpret`;
-
-    requestInterpretation(
-      { themeId, cards },
-      {
-        onChunk: (text) => {
-          setIsLoading(false);
-          setInterpretation((prev) => prev + text);
-        },
-        onComplete: (data) => {
-          setIsLoading(false);
-          setIsStreaming(false);
-          try {
-            const parsed: InterpretResult = JSON.parse(data);
-            setInterpretation(parsed.interpretation);
-            setSummary(parsed.summary);
-            addResult({
-              id: resultId!,
-              request: { themeId, cards },
-              interpretation: parsed.interpretation,
-              summary: parsed.summary,
-              createdAt: new Date().toISOString(),
-            });
-          } catch {
-            setInterpretation(data);
-          }
-        },
-        onError: (err) => {
-          setIsLoading(false);
-          setIsStreaming(false);
-          setError(err.message);
-        },
-      },
-      apiUrl,
-    );
-  }, [resultId, themeId, cards, storedResult, addResult]);
+    if (!isLive || savedRef.current || !themeId || !resultId) return;
+    if (stream.status !== "completed" && stream.status !== "fallback") return;
+    savedRef.current = true;
+    addResult({
+      id: resultId,
+      request: { themeId, cards },
+      interpretation,
+      summary,
+      createdAt: new Date().toISOString(),
+    });
+  }, [isLive, stream.status, themeId, resultId, cards, interpretation, summary, addResult]);
 
   // Record result_view once, when the result first becomes visible.
   useEffect(() => {
-    if (resultViewTracked.current || isLoading || error || !interpretation || !theme) return;
+    if (resultViewTracked.current || !theme) return;
     resultViewTracked.current = true;
     track("result_view", { theme_id: theme.id, from_store: openedFromStore.current });
-  }, [isLoading, error, interpretation, theme]);
-
-  if (isLoading) {
-    return (
-      <>
-        {showAd && <InterstitialSlot onClose={() => setShowAd(false)} />}
-        <LoadingScreen />
-      </>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex flex-col items-center gap-4 px-5 pt-20 text-center">
-        <span className="material-symbols-outlined text-5xl text-error">error</span>
-        <p className="text-on-surface-variant">
-          해석을 불러오지 못했어요.
-          <br />다시 시도해 주세요.
-        </p>
-        <Link to="/" className="rounded-full bg-primary px-6 py-2 text-sm font-semibold text-on-primary">
-          홈으로 돌아가기
-        </Link>
-      </div>
-    );
-  }
-
-  const displayCards = isFromStore ? storedResult!.request.cards : cards;
-  const sections = parseSections(interpretation);
-  const positionLabels = theme?.positions ?? ["과거", "현재", "미래"];
+  }, [theme]);
 
   return (
     <div className="px-5 pb-28">
@@ -234,18 +215,19 @@ export default function ResultPage() {
       </section>
 
       {/* One-line Takeaway */}
-      {summary && (
-        <section className="mt-5 flex items-start gap-2 rounded-2xl bg-primary-container px-4 py-4">
+      {/* Reserve the box while the summary streams so the page does not jump when it arrives */}
+      {(summary || isStreaming) && (
+        <section className="mt-5 flex min-h-14 items-start gap-2 rounded-2xl bg-primary-container px-4 py-4">
           <span className="material-symbols-outlined text-xl text-primary">auto_awesome</span>
           <p className="text-sm font-semibold leading-relaxed text-on-primary-container">
-            {summary}
+            {summary || <span className="text-on-primary-container/50">한마디를 고르는 중이에요</span>}
           </p>
         </section>
       )}
 
       {/* Accordion Sections */}
       <section className="mt-5 space-y-3">
-        {(sections.length > 0 ? sections : SECTION_LABELS.map((t) => ({ title: t, content: "" }))).map(
+        {positionSections.map(
           (sec, i) => {
             const isOpen = openSection === i;
             const hasContent = sec.content.length > 0;
@@ -264,9 +246,6 @@ export default function ResultPage() {
                   <div className="border-l-2 border-primary mx-4 mb-4 pl-3">
                     <p className="whitespace-pre-wrap text-sm leading-relaxed text-on-surface">
                       {hasContent ? sec.content : ""}
-                      {isStreaming && i === sections.length - 1 && (
-                        <span className="ml-0.5 inline-block h-3.5 w-1 animate-pulse bg-primary" />
-                      )}
                     </p>
                   </div>
                 )}
@@ -274,6 +253,21 @@ export default function ResultPage() {
             );
           },
         )}
+      </section>
+
+      {/* Overall advice: the only part generated by the LLM */}
+      <section
+        aria-labelledby="advice-title"
+        aria-live="polite"
+        className="mt-3 min-h-28 rounded-2xl border border-outline-variant bg-surface-container-lowest px-4 py-3.5"
+      >
+        <h2 id="advice-title" className="text-sm font-semibold text-on-surface">
+          {ADVICE_TITLE}
+        </h2>
+        <p className="mt-2 whitespace-pre-wrap border-l-2 border-primary pl-3 text-sm leading-relaxed text-on-surface">
+          {advice || (isStreaming ? "점하나가 흐름을 정리하고 있어요" : "")}
+          {isStreaming && <span className="ml-0.5 inline-block h-3.5 w-1 animate-pulse bg-primary" />}
+        </p>
       </section>
 
       {/* Ad Slot */}

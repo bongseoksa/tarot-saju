@@ -27,13 +27,13 @@ function sseResponse(lines: string[]): Response {
 
 function mockReading() {
   const done = JSON.stringify({
-    interpretation: "### 과거 해석\n지난 일\n### 현재 해석\n지금 일",
+    interpretation: "### 종합 조언\n천천히 가도 괜찮은 하루예요.",
     summary: "오늘은 천천히 가도 괜찮아요",
   });
   vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
     sseResponse([
-      'data: {"type":"chunk","data":"### 과거 해석\\n"}',
-      'data: {"type":"chunk","data":"지난 일"}',
+      'data: {"type":"chunk","data":"### 종합 조언\\n"}',
+      'data: {"type":"chunk","data":"천천히"}',
       `data: ${JSON.stringify({ type: "done", data: done })}`,
     ]),
   );
