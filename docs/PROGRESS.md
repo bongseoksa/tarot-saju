@@ -164,6 +164,7 @@ Sprint 0                Sprint 1                    Sprint 2        Sprint 3
 | 에지 케이스 통합 테스트 | sseClient (11건: 청크 분할, 재시도, 타임아웃, 에러 이벤트, 비정상 JSON), useHistoryStore (8건: 용량 초과, 최신순 정렬, 중복 ID), parseSections (8건: 마크다운 파싱 에지 케이스), storageAdapter (6건: 암복호화, 손상 데이터). 총 62건 테스트 전체 통과 |
 | 결과 화면 훅 순서 수정 (2026-12-13) | `ResultPage.tsx`의 `handleShare`(useCallback)와 share-reading 리스너(useEffect)를 로딩/에러 조기 return 위로 옮김. 공유 기능 커밋(e167059) 뒤 로딩이 끝나면 "Rendered fewer hooks than expected"로 빈 화면이 되던 출시 블로커. 회귀 테스트 `ResultPage.test.tsx` 2건 추가(수정 전 코드에서 실패 확인). 총 64건 통과, 린트 오류 0건 |
 | 손상 저장 데이터 처리 수정 (2026-12-13) | `storageAdapter.ts`가 손상된 암호문을 복호화한 결과가 JSON이 아니면 항목을 지우고 `null`을 돌려준다. crypto-js가 잘못된 암호문에 무작위 salt를 써서 예외 또는 쓰레기 문자열이 무작위로 나와, 기존 테스트가 약 10회 중 1회 실패하던 문제. 테스트를 50회 반복 검사로 바꿈 |
+| 비즈니스 모델 v1 (2026-12-13) | `docs/specs/08-business-model.md` 추가. 해석 생성 방식 D-v1(카드별 해석은 정적, 종합 조언만 LLM, 15초 대체), 단위 경제(저가 API 기준 손익분기 월 약 1,200방문, 가정 포함), 차별점, 광고 정책 v1, 계측 이벤트 8개. AI-orchestrator 에이전트 회의와 대표 결정 |
 
 ---
 
