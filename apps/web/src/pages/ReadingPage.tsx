@@ -4,6 +4,8 @@ import { THEMES, TAROT_CARDS } from "@tarot-saju/shared";
 import { useReadingStore } from "@/stores/useReadingStore";
 import { getCardBackUrl, getCardImageUrl, getRandomReversed } from "@/utils/cardUtils";
 import mascotIdle from "@/assets/mascot/mascot-idle.png";
+import { track } from "@/lib/analytics";
+import { nextReadingIndex, shouldShowInterstitial } from "@/lib/adPolicy";
 
 export default function ReadingPage() {
   const { themeId } = useParams<{ themeId: string }>();
@@ -38,7 +40,15 @@ export default function ReadingPage() {
 
   const handleViewResult = () => {
     const resultId = crypto.randomUUID();
-    navigate(`/result/${resultId}`);
+    const n = nextReadingIndex();
+    const show = shouldShowInterstitial(n);
+    track("view_result_click", { theme_id: theme.id, reading_index: n });
+    track("ad_interstitial", {
+      shown: show,
+      reason: show ? "shown" : n === 1 ? "first_reading" : "frequency",
+      reading_index: n,
+    });
+    navigate(`/result/${resultId}`, { state: { interstitial: show } });
   };
 
   return (
