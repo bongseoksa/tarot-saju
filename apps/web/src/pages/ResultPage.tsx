@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from "react";
-import { useParams, Link, useLocation } from "react-router";
+import { useParams, Link, useLocation, useNavigate } from "react-router";
 import { useReadingStore } from "@/stores/useReadingStore";
 import { useHistoryStore } from "@/stores/useHistoryStore";
 import { getCardById, getCardImageUrl } from "@/utils/cardUtils";
@@ -48,6 +48,7 @@ export default function ResultPage() {
   const [showAd, setShowAd] = useState(
     () => (location.state as { interstitial?: boolean } | null)?.interstitial === true,
   );
+  const navigate = useNavigate();
   const resultViewTracked = useRef(false);
   // Whether this page opened a saved reading (not one that was just saved after streaming).
   const openedFromStore = useRef(!!storedResult);
@@ -90,6 +91,13 @@ export default function ResultPage() {
     window.addEventListener("share-reading", handler);
     return () => window.removeEventListener("share-reading", handler);
   }, [handleShare]);
+
+  // Consume the one-time interstitial flag so reload or back/forward does not show the ad again.
+  useEffect(() => {
+    if ((location.state as { interstitial?: boolean } | null)?.interstitial) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.state, location.pathname, navigate]);
 
   useEffect(() => {
     if (storedResult) {

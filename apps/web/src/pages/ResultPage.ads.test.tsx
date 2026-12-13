@@ -7,7 +7,7 @@ vi.hoisted(() => {
 });
 
 import { render, screen, fireEvent } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import ResultPage from "@/pages/ResultPage";
 import { useReadingStore } from "@/stores/useReadingStore";
 
@@ -40,11 +40,24 @@ function mockReading() {
 }
 
 // Each test uses its own resultId: a finished reading is kept in the history store.
+function StateProbe() {
+  const location = useLocation();
+  return <pre data-testid="state">{JSON.stringify(location.state ?? null)}</pre>;
+}
+
 function renderResult(resultId: string, state?: unknown) {
   return render(
     <MemoryRouter initialEntries={[{ pathname: `/result/${resultId}`, state }]}>
       <Routes>
-        <Route path="/result/:resultId" element={<ResultPage />} />
+        <Route
+          path="/result/:resultId"
+          element={
+            <>
+              <ResultPage />
+              <StateProbe />
+            </>
+          }
+        />
       </Routes>
     </MemoryRouter>,
   );
@@ -93,5 +106,23 @@ describe("ResultPage ad wiring", () => {
     expect(screen.queryByText("Ad Space")).not.toBeInTheDocument();
     expect(events("result_view")).toHaveLength(1);
     expect(events("result_view")[0]).toMatchObject({ theme_id: "daily-today", from_store: false });
+  });
+
+  // Reload or back/forward must not show the ad again: the state is consumed once.
+  it("clears the interstitial flag from history state after showing it", async () => {
+    mockReading();
+    renderResult("ads-consume", { interstitial: true });
+
+    expect(await screen.findByText("오늘은 천천히 가도 괜찮아요")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "광고" })).toBeInTheDocument();
+    expect(screen.getByTestId("state").textContent).toBe("null");
+  });
+
+  it("moves focus to the close button when the ad opens", async () => {
+    mockReading();
+    renderResult("ads-focus", { interstitial: true });
+
+    expect(await screen.findByText("오늘은 천천히 가도 괜찮아요")).toBeInTheDocument();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "닫기" }));
   });
 });
