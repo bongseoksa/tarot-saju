@@ -1,6 +1,6 @@
 # 점하나 MVP — 진행 관리
 
-> 최종 업데이트: 2026-05-10
+> 최종 업데이트: 2026-12-13
 >
 > 상세 작업 내용은 [handoff/](./handoff/) 하위 문서 참조.
 
@@ -162,6 +162,7 @@ Sprint 0                Sprint 1                    Sprint 2        Sprint 3
 | 프롬프트 튜닝 v2 | 시스템 프롬프트에 심리적 공감 규칙 반영 (반말 금지 목록, 물음표 사용 금지, 양면 진술, 성찰 유도). packages/shared + local-proxy + Edge Function _shared/mod.ts 3곳 동기화 |
 | 공유 기능 E2E | ResultPage 공유 버튼 + handleShare (saveSharedReading → clipboard/Web Share API), AppHeader share-reading CustomEvent 연동, SharedResultPage 전체 구현 (카드/요약/해석 렌더링 + CTA). Supabase DB insert/select E2E 검증 완료 |
 | 에지 케이스 통합 테스트 | sseClient (11건: 청크 분할, 재시도, 타임아웃, 에러 이벤트, 비정상 JSON), useHistoryStore (8건: 용량 초과, 최신순 정렬, 중복 ID), parseSections (8건: 마크다운 파싱 에지 케이스), storageAdapter (6건: 암복호화, 손상 데이터). 총 62건 테스트 전체 통과 |
+| 결과 화면 훅 순서 수정 (2026-12-13) | `ResultPage.tsx`의 `handleShare`(useCallback)와 share-reading 리스너(useEffect)를 로딩/에러 조기 return 위로 옮김. 공유 기능 커밋(e167059) 뒤 로딩이 끝나면 "Rendered fewer hooks than expected"로 빈 화면이 되던 출시 블로커. 회귀 테스트 `ResultPage.test.tsx` 2건 추가(수정 전 코드에서 실패 확인). 총 64건 통과, 린트 오류 0건 |
 
 ---
 

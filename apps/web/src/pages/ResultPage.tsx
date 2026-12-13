@@ -44,6 +44,42 @@ export default function ResultPage() {
   const theme = THEMES.find((t) => t.id === (storedResult?.request.themeId ?? themeId));
   const isFromStore = !!storedResult;
 
+  // --- Hooks must be called before conditional returns ---
+  const handleShare = useCallback(async () => {
+    if (sharing || isStreaming || !interpretation || !theme) return;
+    setSharing(true);
+    try {
+      const shareCards = isFromStore ? storedResult!.request.cards : cards;
+      const shareThemeId = isFromStore ? storedResult!.request.themeId : themeId!;
+      const shareId = await saveSharedReading({
+        themeId: shareThemeId,
+        themeTitle: theme.title,
+        cards: shareCards,
+        interpretation,
+        summary,
+      });
+      const shareUrl = `${window.location.origin}/shared/${shareId}`;
+      if (navigator.share) {
+        await navigator.share({ title: `점하나 - ${theme.title}`, text: summary, url: shareUrl });
+      } else {
+        await navigator.clipboard.writeText(shareUrl);
+        setShareToast("링크가 복사되었어요");
+        setTimeout(() => setShareToast(""), 2000);
+      }
+    } catch {
+      setShareToast("공유에 실패했어요");
+      setTimeout(() => setShareToast(""), 2000);
+    } finally {
+      setSharing(false);
+    }
+  }, [sharing, isStreaming, interpretation, summary, theme, isFromStore, storedResult, cards, themeId]);
+
+  useEffect(() => {
+    const handler = () => handleShare();
+    window.addEventListener("share-reading", handler);
+    return () => window.removeEventListener("share-reading", handler);
+  }, [handleShare]);
+
   useEffect(() => {
     if (storedResult) {
       setInterpretation(storedResult.interpretation);
@@ -108,41 +144,6 @@ export default function ResultPage() {
       </div>
     );
   }
-
-  const handleShare = useCallback(async () => {
-    if (sharing || isStreaming || !interpretation || !theme) return;
-    setSharing(true);
-    try {
-      const shareCards = isFromStore ? storedResult!.request.cards : cards;
-      const shareThemeId = isFromStore ? storedResult!.request.themeId : themeId!;
-      const shareId = await saveSharedReading({
-        themeId: shareThemeId,
-        themeTitle: theme.title,
-        cards: shareCards,
-        interpretation,
-        summary,
-      });
-      const shareUrl = `${window.location.origin}/shared/${shareId}`;
-      if (navigator.share) {
-        await navigator.share({ title: `점하나 - ${theme.title}`, text: summary, url: shareUrl });
-      } else {
-        await navigator.clipboard.writeText(shareUrl);
-        setShareToast("링크가 복사되었어요");
-        setTimeout(() => setShareToast(""), 2000);
-      }
-    } catch {
-      setShareToast("공유에 실패했어요");
-      setTimeout(() => setShareToast(""), 2000);
-    } finally {
-      setSharing(false);
-    }
-  }, [sharing, isStreaming, interpretation, summary, theme, isFromStore, storedResult, cards, themeId]);
-
-  useEffect(() => {
-    const handler = () => handleShare();
-    window.addEventListener("share-reading", handler);
-    return () => window.removeEventListener("share-reading", handler);
-  }, [handleShare]);
 
   const displayCards = isFromStore ? storedResult!.request.cards : cards;
   const sections = parseSections(interpretation);
