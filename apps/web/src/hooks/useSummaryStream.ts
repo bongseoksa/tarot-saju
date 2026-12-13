@@ -1,0 +1,113 @@
+import { useEffect, useRef, useState } from "react";
+import type { DrawnCard } from "@tarot-saju/shared";
+import { requestInterpretation } from "@/utils/sseClient";
+import { track } from "@/lib/analytics";
+
+/**
+ * Streams only the overall advice (D-v1 summary mode) and falls back to static text.
+ * Spec: docs/specs/08-business-model.md section 8.
+ */
+
+export type SummaryStatus = "idle" | "connecting" | "streaming" | "completed" | "fallback";
+
+export interface SummaryState {
+  status: SummaryStatus;
+  advice: string;
+  summary: string;
+  source: "llm" | "fallback" | null;
+}
+
+export interface UseSummaryStreamParams {
+  themeId: string;
+  cards: DrawnCard[];
+  enabled: boolean;
+  fallback: { advice: string; summary: string };
+  timeoutMs?: number;
+  apiUrl?: string;
+}
+
+const DEFAULT_TIMEOUT_MS = 15_000;
+const IDLE: SummaryState = { status: "idle", advice: "", summary: "", source: null };
+
+// Keep only the text under "### 종합 조언", stopping at the next heading.
+export function extractAdvice(text: string): string {
+  const heading = /###\s*종합 조언[^\n]*\n?/;
+  const at = text.search(heading);
+  const body = at >= 0 ? text.slice(at).replace(heading, "") : text;
+  return body.split(/\n?###\s/)[0].trim();
+}
+
+export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
+  const { themeId, cards, enabled, timeoutMs = DEFAULT_TIMEOUT_MS, apiUrl } = params;
+  const [state, setState] = useState<SummaryState>(IDLE);
+
+  // Callers may pass new objects every render: keep the latest values in refs and
+  // restart the request only when the reading itself changes.
+  const fallbackRef = useRef(params.fallback);
+  fallbackRef.current = params.fallback;
+  const cardsRef = useRef(cards);
+  cardsRef.current = cards;
+  const cardsKey = JSON.stringify(cards);
+
+  useEffect(() => {
+    if (!enabled) {
+      setState(IDLE);
+      return;
+    }
+
+    let finished = false;
+    let buffer = "";
+    const startedAt = Date.now();
+    setState({ status: "connecting", advice: "", summary: "", source: null });
+
+    const finish = (next: SummaryState) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      setState(next);
+      track("summary_ready", {
+        source: next.source ?? "fallback",
+        latency_ms: Math.round(Date.now() - startedAt),
+      });
+    };
+
+    const fallBack = () =>
+      finish({ status: "fallback", ...fallbackRef.current, source: "fallback" });
+
+    // Fall back only if not even the first chunk arrives in time.
+    const timer = setTimeout(fallBack, timeoutMs);
+
+    requestInterpretation(
+      { themeId, cards: cardsRef.current, mode: "summary" },
+      {
+        onChunk: (text) => {
+          if (finished) return;
+          clearTimeout(timer);
+          buffer += text;
+          setState({ status: "streaming", advice: extractAdvice(buffer), summary: "", source: null });
+        },
+        onComplete: (data) => {
+          if (finished) return;
+          try {
+            const parsed = JSON.parse(data) as { interpretation?: string; summary?: string };
+            const advice = extractAdvice(parsed.interpretation ?? "");
+            if (!advice) throw new Error("Empty advice");
+            finish({ status: "completed", advice, summary: parsed.summary ?? "", source: "llm" });
+          } catch {
+            fallBack();
+          }
+        },
+        onError: () => fallBack(),
+      },
+      apiUrl ?? `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/interpret`,
+    );
+
+    return () => {
+      // Ignore any callback that arrives after unmount or a new reading.
+      finished = true;
+      clearTimeout(timer);
+    };
+  }, [enabled, themeId, cardsKey, timeoutMs, apiUrl]);
+
+  return state;
+}
