@@ -19,6 +19,7 @@
 | [05-ai-spec.md](./05-ai-spec.md) | AI: 심리 설계, 프롬프트, 모델, 테스트, 하네스 | AI |
 | [06-infra-spec.md](./06-infra-spec.md) | 인프라: 배포, AI 서빙, 트래킹, 환경 변수, CI/CD | Infra |
 | [07-worldview.md](./07-worldview.md) | "점" 세계관: 캐릭터 가문, 확장 시나리오 | 기획 |
+| [08-business-model.md](./08-business-model.md) | 비즈니스 모델 v1: 해석 생성 방식 D-v1, 단위 경제, 차별점, 광고 정책, 계측 이벤트 | 기획 |
 | [backlog.md](./backlog.md) | 백로그: P0/P1/P2 우선순위별 항목 | 전체 |
 
 ### 디자인 (`docs/design/`)
