@@ -7,7 +7,10 @@ export function createEncryptedStorage() {
       const raw = localStorage.getItem(name);
       if (!raw) return null;
       try {
-        return decrypt(raw);
+        const value = decrypt(raw);
+        // Corrupted cipher can decrypt to garbage instead of throwing; treat it as missing.
+        JSON.parse(value);
+        return value;
       } catch {
         localStorage.removeItem(name);
         return null;

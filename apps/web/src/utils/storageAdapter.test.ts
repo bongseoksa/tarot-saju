@@ -36,10 +36,13 @@ describe("storageAdapter", () => {
   });
 
   it("handles corrupted data gracefully", () => {
-    // decrypt() returns "" for invalid cipher, so createJSONStorage's
-    // JSON.parse("") throws SyntaxError. This verifies the error surfaces.
-    localStorage.setItem("corrupted", "not-valid-encrypted-data!!!");
-    expect(() => storage.getItem("corrupted")).toThrow(SyntaxError);
+    // Decrypting an invalid cipher is not deterministic (crypto-js picks a random
+    // salt): it either throws or yields garbage. Both must end as "no data".
+    for (let i = 0; i < 50; i++) {
+      localStorage.setItem("corrupted", "not-valid-encrypted-data!!!");
+      expect(storage.getItem("corrupted")).toBeNull();
+      expect(localStorage.getItem("corrupted")).toBeNull();
+    }
   });
 
   it("handles empty string", () => {
