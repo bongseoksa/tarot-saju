@@ -1,6 +1,6 @@
 /**
  * Full-screen interstitial ad slot shown after "점 보기" and before the result.
- * The close button is visible immediately (no delayed close, no dark patterns).
+ * The close button is visible and focused immediately (no delayed close, no dark patterns).
  * Placeholder only: the real ad SDK comes later (docs/specs/08-business-model.md section 5).
  */
 export default function InterstitialSlot({ onClose }: { onClose: () => void }) {
@@ -14,6 +14,7 @@ export default function InterstitialSlot({ onClose }: { onClose: () => void }) {
         <p className="mb-6 text-sm text-on-surface-variant">광고</p>
         <button
           type="button"
+          autoFocus
           onClick={onClose}
           className="w-full rounded-xl bg-primary py-3 text-sm font-semibold text-on-primary"
         >
