@@ -4,6 +4,7 @@ import type { DrawnCard } from "@shared/types";
 export interface InterpretRequest {
   themeId: string;
   cards: DrawnCard[];
+  mode?: "full" | "summary";
 }
 
 /** SSE event type */

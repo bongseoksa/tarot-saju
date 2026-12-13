@@ -98,6 +98,21 @@ const THREE_CARD_FORMAT = `## 응답 형식
 - "..."(말줄임표)를 절대 사용하지 마세요.
 - 전체 응답 길이는 300~1200자로 유지하세요.`;
 
+// Summary mode format: keep in sync with packages/shared/src/prompts/v2-summary.ts
+const SUMMARY_FORMAT = `## 응답 형식
+아래 2개 섹션만 정확히 이 제목 그대로 사용하여 답변하세요. 제목을 변형하거나 생략하지 마세요.
+
+### 종합 조언
+(과거→현재→미래 흐름을 사용자 입장에서 하나로 잇는 조언. "지금~", "앞으로~"처럼 사용자에게 직접 말하세요. 250~350자)
+
+### 한줄 요약
+(사용자에게 건네는 한마디, 20자 이내. 예: "지금의 불안은 성장통이에요")
+
+주의사항:
+- "### 과거 해석", "### 현재 해석", "### 미래 해석" 섹션은 쓰지 마세요. 위치별 해석은 이미 화면에 있습니다.
+- "이 카드는", "이 카드가" 같은 카드 설명은 하지 마세요.
+- "..."(말줄임표)를 절대 사용하지 마세요.`;
+
 const CATEGORY_LABELS = { daily: "일상", love: "연애", career: "직장", wealth: "재물", study: "학업", general: "일반" };
 
 function localBuildPrompt(request) {
@@ -113,7 +128,7 @@ function localBuildPrompt(request) {
     return `### ${position.label}\n- 카드: ${card.nameKo} (${card.name})\n- 방향: ${direction}\n- 키워드: ${meaning}\n- 설명: ${card.description}${contextHint ? `\n- 맥락 힌트: ${contextHint}` : ""}`;
   }).filter(Boolean).join("\n\n");
   const category = CATEGORY_LABELS[theme.category] ?? theme.category;
-  return `${SYSTEM_PROMPT}\n\n## 뽑힌 카드\n\n${cardBlocks}\n\n## 질문\n- 카테고리: ${category}\n- 질문: ${theme.description}\n\n${THREE_CARD_FORMAT}`;
+  return `${SYSTEM_PROMPT}\n\n## 뽑힌 카드\n\n${cardBlocks}\n\n## 질문\n- 카테고리: ${category}\n- 질문: ${theme.description}\n\n${request.mode === "summary" ? SUMMARY_FORMAT : THREE_CARD_FORMAT}`;
 }
 
 function parseResponse(raw) {
@@ -134,7 +149,7 @@ const server = http.createServer(async (req, res) => {
   if (req.url === "/functions/v1/interpret" && req.method === "POST") {
     let body = "";
     for await (const chunk of req) body += chunk;
-    const { themeId, cards } = JSON.parse(body);
+    const { themeId, cards, mode } = JSON.parse(body);
 
     if (!themeId || !Array.isArray(cards) || cards.length === 0) {
       res.writeHead(400, { ...cors, "Content-Type": "application/json" });
@@ -142,8 +157,8 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    const prompt = localBuildPrompt({ themeId, cards });
-    console.log(`[proxy] themeId=${themeId}, cards=${cards.map(c=>c.cardId).join(",")}`);
+    const prompt = localBuildPrompt({ themeId, cards, mode });
+    console.log(`[proxy] mode=${mode ?? "full"}, themeId=${themeId}, cards=${cards.map(c=>c.cardId).join(",")}`);
 
     let ollamaRes;
     try {

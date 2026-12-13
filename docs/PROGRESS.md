@@ -168,6 +168,7 @@ Sprint 0                Sprint 1                    Sprint 2        Sprint 3
 | 계측과 광고 빈도 기반 (2026-12-14) | `apps/web/src/lib/analytics.ts`(`track()`이 GTM `dataLayer`에 익명 방문자 id, 세션 id, 앱 버전과 함께 push), `apps/web/src/lib/adPolicy.ts`(전면 광고는 세션 해석 순번 2, 5, 8…, `nextReadingIndex`). 테스트 먼저 작성 후 구현. 화면 연결은 다음 단계. 총 69건 통과 |
 | 정적 해석과 광고 자리 (2026-12-14) | `apps/web/src/lib/staticReading.ts`(`buildStaticPosition`: 카드, 방향, 위치, 카테고리 → 위치별 문장, `buildStaticSummary`: 흐름 요약. D-v1 즉시 층의 첫 문장 틀), `components/ads/InterstitialSlot.tsx`(닫기 버튼 즉시 표시), `components/ads/BannerSlot.tsx`. 실제 광고 SDK 없음. 화면 연결은 다음 단계. 총 80건 통과 |
 | 광고와 계측 화면 연결 (2026-12-14) | `ReadingPage`의 '점 보기'가 세션 해석 순번으로 전면 광고 여부를 정하고 `view_result_click`, `ad_interstitial`(shown, reason: shown, first_reading, frequency)을 기록한 뒤 결과로 이동(`state.interstitial`). `ResultPage`는 로딩과 결과 위에 전면 광고를 덮어 해석 수신을 막지 않고, 기존 'Ad Space' 자리를 `BannerSlot`으로 바꾸고, `result_view`를 한 번 기록(`from_store`는 저장된 결과를 열었을 때만 true). 테스트 `ReadingPage.ads.test.tsx` 3건, `ResultPage.ads.test.tsx` 3건. 총 86건 통과 |
+| 요약 프롬프트 모드 (2026-12-14) | D-v1 2단계 계약(`docs/specs/08-business-model.md` 8장) 1차. `InterpretRequest`, `ReadingRequest`에 `mode?: "full" \| "summary"`, `SUMMARY_FORMAT`(`### 종합 조언`, `### 한줄 요약`만), `buildPrompt`가 summary면 요약 형식 사용. Edge Function `interpret`와 `scripts/local-proxy.mjs`가 `mode`를 받는다. 응답 형식은 그대로. 실측(gemma4:12b, 이 장비, 같은 카드): summary 첫 조각 3.9초, 전체 16.4초, 466자, 형식 준수 / full 4.0초, 22.5초, 854자. 화면 연결은 다음 단계. 총 91건 통과 |
 
 ---
 

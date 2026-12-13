@@ -93,3 +93,17 @@
 | 4 | D-v1 LLM 층: 종합 조언만 요청, 15초 대체 | 로컬 프록시에서 끊어도 결과 화면이 뜬다 |
 
 모든 단계는 `RULES.md`의 TDD와 `apps/web`의 `pnpm test`, `pnpm lint` 통과를 따른다.
+
+## 8. D-v1 2단계 계약 (2026-12-14)
+
+출처: AI-orchestrator 회의 "점하나 D-v1 2단계"(아키텍트, 프론트엔드)의 합의(정적 즉시 층, 종합 조언만 스트리밍, 15초 대체, `summary_ready`의 `source`와 `latency_ms`)에 대표가 구체 형식을 정했다. 회의가 제안한 스키마 버전 관리는 쓰지 않는다. 응답 형식 `{ interpretation, summary }`를 그대로 두면 공유, 기록과 호환되기 때문이다.
+
+| 항목 | 계약 |
+|------|------|
+| 요청 | `InterpretRequest`에 선택 필드 `mode?: "full" \| "summary"`(기본 `full`). 서버(Edge Function `interpret`, `scripts/local-proxy.mjs`)는 `summary`면 요약 프롬프트를 쓴다 |
+| 요약 프롬프트 | `packages/shared/src/prompts/v2-summary.ts`의 `SUMMARY_FORMAT`: `### 종합 조언`(250~350자) + `### 한줄 요약`(20자 이내) 두 섹션만. `buildPrompt(request, cards, spread)`는 `request.mode === "summary"`면 `THREE_CARD_FORMAT` 대신 `SUMMARY_FORMAT`을 붙인다 |
+| 응답 | 형식 그대로 `{ interpretation: "### 종합 조언\n…", summary }`. `parseResponse` 변경 없음 |
+| 클라이언트 훅 | `apps/web/src/hooks/useSummaryStream.ts`. 15초 안에 첫 조각이 없거나 오류면 `fallback`(정적 `buildStaticSummary`), 그 뒤 도착한 응답은 버린다. `summary_ready { source: llm \| fallback, latency_ms }`를 한 번 기록 |
+| 결과 화면 | 위치별 해석은 `buildStaticPosition`으로 첫 렌더에 바로, 종합 조언 영역만 훅 상태로 표시(`aria-live="polite"`, 최소 높이). 전체 화면 로딩은 없앤다. 저장, 공유용 `interpretation`은 정적 3섹션(`### 과거 해석` …)과 LLM `### 종합 조언`을 이어 붙여 기존 4섹션 형식을 지킨다 |
+| 캐시 | 이번 단계에서 넣지 않는다(저장소 선택이 호스팅 결정에 묶임) |
+| 폴백 위치 | 회의 결정 카드는 데이터 계층을 골랐다. 이 앱에는 리포지토리 계층이 없으므로 데이터 관리 훅(`useSummaryStream`)에 둔다 |
