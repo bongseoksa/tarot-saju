@@ -1,5 +1,5 @@
-import { useEffect, useState, useCallback } from "react";
-import { useParams, Link } from "react-router";
+import { useEffect, useState, useCallback, useRef } from "react";
+import { useParams, Link, useLocation } from "react-router";
 import { useReadingStore } from "@/stores/useReadingStore";
 import { useHistoryStore } from "@/stores/useHistoryStore";
 import { getCardById, getCardImageUrl } from "@/utils/cardUtils";
@@ -9,6 +9,9 @@ import type { InterpretResult } from "@tarot-saju/shared";
 import { THEMES } from "@tarot-saju/shared";
 import LoadingScreen from "@/components/LoadingScreen";
 import mascotIdle from "@/assets/mascot/mascot-idle.png";
+import { track } from "@/lib/analytics";
+import InterstitialSlot from "@/components/ads/InterstitialSlot";
+import BannerSlot from "@/components/ads/BannerSlot";
 
 const SECTION_LABELS = ["과거 해석", "현재 해석", "미래 해석", "종합 조언"];
 
@@ -40,6 +43,14 @@ export default function ResultPage() {
   const [openSection, setOpenSection] = useState(0);
   const [sharing, setSharing] = useState(false);
   const [shareToast, setShareToast] = useState("");
+
+  const location = useLocation();
+  const [showAd, setShowAd] = useState(
+    () => (location.state as { interstitial?: boolean } | null)?.interstitial === true,
+  );
+  const resultViewTracked = useRef(false);
+  // Whether this page opened a saved reading (not one that was just saved after streaming).
+  const openedFromStore = useRef(!!storedResult);
 
   const theme = THEMES.find((t) => t.id === (storedResult?.request.themeId ?? themeId));
   const isFromStore = !!storedResult;
@@ -128,7 +139,21 @@ export default function ResultPage() {
     );
   }, [resultId, themeId, cards, storedResult, addResult]);
 
-  if (isLoading) return <LoadingScreen />;
+  // Record result_view once, when the result first becomes visible.
+  useEffect(() => {
+    if (resultViewTracked.current || isLoading || error || !interpretation || !theme) return;
+    resultViewTracked.current = true;
+    track("result_view", { theme_id: theme.id, from_store: openedFromStore.current });
+  }, [isLoading, error, interpretation, theme]);
+
+  if (isLoading) {
+    return (
+      <>
+        {showAd && <InterstitialSlot onClose={() => setShowAd(false)} />}
+        <LoadingScreen />
+      </>
+    );
+  }
 
   if (error) {
     return (
@@ -151,6 +176,7 @@ export default function ResultPage() {
 
   return (
     <div className="px-5 pb-28">
+      {showAd && <InterstitialSlot onClose={() => setShowAd(false)} />}
       {/* Card Summary Strip */}
       <section className="mt-2 rounded-2xl bg-surface-container-lowest p-4 shadow-sm">
         <div className="flex justify-center gap-5">
@@ -243,11 +269,8 @@ export default function ResultPage() {
       </section>
 
       {/* Ad Slot */}
-      <div className="relative mt-6 rounded-2xl border border-dashed border-outline-variant bg-[#F0F0F0] py-8 text-center">
-        <span className="absolute right-3 top-2 rounded border border-outline-variant px-1.5 py-0.5 text-[10px] text-on-surface-variant">
-          광고
-        </span>
-        <p className="text-sm text-on-surface-variant">Ad Space</p>
+      <div className="mt-6">
+        <BannerSlot />
       </div>
 
       {/* Share Toast */}

@@ -167,6 +167,7 @@ Sprint 0                Sprint 1                    Sprint 2        Sprint 3
 | 비즈니스 모델 v1 (2026-12-13) | `docs/specs/08-business-model.md` 추가. 해석 생성 방식 D-v1(카드별 해석은 정적, 종합 조언만 LLM, 15초 대체), 단위 경제(저가 API 기준 손익분기 월 약 1,200방문, 가정 포함), 차별점, 광고 정책 v1, 계측 이벤트 8개. AI-orchestrator 에이전트 회의와 대표 결정 |
 | 계측과 광고 빈도 기반 (2026-12-14) | `apps/web/src/lib/analytics.ts`(`track()`이 GTM `dataLayer`에 익명 방문자 id, 세션 id, 앱 버전과 함께 push), `apps/web/src/lib/adPolicy.ts`(전면 광고는 세션 해석 순번 2, 5, 8…, `nextReadingIndex`). 테스트 먼저 작성 후 구현. 화면 연결은 다음 단계. 총 69건 통과 |
 | 정적 해석과 광고 자리 (2026-12-14) | `apps/web/src/lib/staticReading.ts`(`buildStaticPosition`: 카드, 방향, 위치, 카테고리 → 위치별 문장, `buildStaticSummary`: 흐름 요약. D-v1 즉시 층의 첫 문장 틀), `components/ads/InterstitialSlot.tsx`(닫기 버튼 즉시 표시), `components/ads/BannerSlot.tsx`. 실제 광고 SDK 없음. 화면 연결은 다음 단계. 총 80건 통과 |
+| 광고와 계측 화면 연결 (2026-12-14) | `ReadingPage`의 '점 보기'가 세션 해석 순번으로 전면 광고 여부를 정하고 `view_result_click`, `ad_interstitial`(shown, reason: shown, first_reading, frequency)을 기록한 뒤 결과로 이동(`state.interstitial`). `ResultPage`는 로딩과 결과 위에 전면 광고를 덮어 해석 수신을 막지 않고, 기존 'Ad Space' 자리를 `BannerSlot`으로 바꾸고, `result_view`를 한 번 기록(`from_store`는 저장된 결과를 열었을 때만 true). 테스트 `ReadingPage.ads.test.tsx` 3건, `ResultPage.ads.test.tsx` 3건. 총 86건 통과 |
 
 ---
 
