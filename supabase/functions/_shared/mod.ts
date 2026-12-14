@@ -91,7 +91,7 @@ export const THREE_CARD_SPREAD: Spread = {
 };
 
 export const THEMES: TarotTheme[] = [
-  { id: "daily-today", category: "daily", title: "오늘의 타로", description: "오늘 하루는 어떨까? 카드 한 장에 담긴 오늘의 메시지.", tags: ["#오늘", "#하루운세"], spreadType: "three-card", positions: ["과거", "현재", "미래"] },
+  { id: "daily-today", category: "daily", title: "오늘의 타로", description: "오늘 하루는 어떨까? 세 장의 카드로 읽는 오늘의 흐름.", tags: ["#오늘", "#하루운세"], spreadType: "three-card", positions: ["과거", "현재", "미래"] },
   { id: "daily-week", category: "daily", title: "이번 주 타로", description: "이번 주 흐름을 미리 엿보세요.", tags: ["#이번주", "#주간운세"], spreadType: "three-card", positions: ["과거", "현재", "미래"] },
   { id: "love-feeling", category: "love", title: "나의 연애운", description: "그 사람도 나를 생각하고 있을까? 상대방의 마음을 들여다보세요.", tags: ["#연애", "#애정운"], spreadType: "three-card", positions: ["과거", "현재", "미래"] },
   { id: "love-heart", category: "love", title: "그 사람의 마음", description: "궁금한 그 사람의 속마음을 타로에게 물어보세요.", tags: ["#짝사랑", "#속마음"], spreadType: "three-card", positions: ["과거", "현재", "미래"] },

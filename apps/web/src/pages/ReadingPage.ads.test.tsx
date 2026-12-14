@@ -52,8 +52,15 @@ describe("ReadingPage ad wiring", () => {
     sessionStorage.setItem("jh_reading_n", "1");
     const probe = renderAndViewResult();
 
+    // The frequency rule picks this reading, but no real ad exists yet (HAS_AD_CONTENT is false),
+    // so nothing is drawn and the event must not count it as an impression.
     expect(probe.state).toEqual({ interstitial: true });
-    expect(events("ad_interstitial")[0]).toMatchObject({ shown: true, reason: "shown", reading_index: 2 });
+    expect(events("ad_interstitial")[0]).toMatchObject({
+      shown: false,
+      eligible: true,
+      reason: "no_ad_content",
+      reading_index: 2,
+    });
   });
 
   it("records frequency as the reason when the rule skips the ad", () => {

@@ -270,6 +270,10 @@ export default function ResultPage() {
           {advice || (isStreaming ? "점하나가 흐름을 정리하고 있어요" : "")}
           {isStreaming && <span className="ml-0.5 inline-block h-3.5 w-1 animate-pulse bg-primary" />}
         </p>
+        {/* Be honest when the LLM did not answer in time and the static text is shown */}
+        {isLive && stream.source === "fallback" && (
+          <p className="mt-2 text-xs text-on-surface-variant">지금은 기본 해석을 보여 드려요</p>
+        )}
       </section>
 
       {/* Entertainment and AI notice (docs/renewal/2026-12-14/12-legal-policy.md sections 5, 6) */}

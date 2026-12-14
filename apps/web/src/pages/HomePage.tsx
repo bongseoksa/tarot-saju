@@ -5,6 +5,7 @@ import { CATEGORIES, getCategoryMeta } from "@/data/categories";
 import type { CategoryId } from "@/data/categories";
 import mascotIdle from "@/assets/mascot/mascot-idle.png";
 import { DISCLOSURE } from "@/lib/disclosure";
+import { HAS_AD_CONTENT } from "@/lib/adPolicy";
 
 const QUICK_ACTIONS = THEMES.filter((t) => t.category === "daily");
 const QUICK_ICONS: Record<string, string> = {
@@ -88,7 +89,7 @@ export default function HomePage() {
           return (
             <div key={theme.id}>
               {/* Ad Slot after 2nd card */}
-              {index === AD_INSERT_INDEX && <AdSlot />}
+              {HAS_AD_CONTENT && index === AD_INSERT_INDEX && <AdSlot />}
               <Link
                 to={`/reading/${theme.id}`}
                 className="flex overflow-hidden rounded-2xl bg-surface-container-lowest shadow-sm"

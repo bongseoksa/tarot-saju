@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { HAS_AD_CONTENT } from "@/lib/adPolicy";
 import { useParams, useNavigate } from "react-router";
 import { THEMES, TAROT_CARDS } from "@tarot-saju/shared";
 import { useReadingStore } from "@/stores/useReadingStore";
@@ -44,10 +45,13 @@ export default function ReadingPage() {
     const resultId = crypto.randomUUID();
     const n = nextReadingIndex();
     const show = shouldShowInterstitial(n);
+    // `eligible` is the frequency rule's decision; `shown` is true only when an ad is actually drawn.
+    const shown = show && HAS_AD_CONTENT;
     track("view_result_click", { theme_id: theme.id, reading_index: n });
     track("ad_interstitial", {
-      shown: show,
-      reason: show ? "shown" : n === 1 ? "first_reading" : "frequency",
+      shown,
+      eligible: show,
+      reason: shown ? "shown" : show ? "no_ad_content" : n === 1 ? "first_reading" : "frequency",
       reading_index: n,
     });
     navigate(`/result/${resultId}`, { state: { interstitial: show } });

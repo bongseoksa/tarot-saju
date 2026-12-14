@@ -1,9 +1,13 @@
+import { HAS_AD_CONTENT } from "@/lib/adPolicy";
+
 /**
  * Full-screen interstitial ad slot shown after "점 보기" and before the result.
  * The close button is visible and focused immediately (no delayed close, no dark patterns).
  * Placeholder only: the real ad SDK comes later (docs/specs/08-business-model.md section 5).
+ * Renders nothing while there is no ad content (HAS_AD_CONTENT).
  */
 export default function InterstitialSlot({ onClose }: { onClose: () => void }) {
+  if (!HAS_AD_CONTENT) return null;
   return (
     <div
       role="dialog"
