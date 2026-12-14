@@ -15,6 +15,7 @@ export interface SummaryState {
   advice: string;
   summary: string;
   source: "llm" | "fallback" | null;
+  action: string | null;
 }
 
 export interface UseSummaryStreamParams {
@@ -27,7 +28,7 @@ export interface UseSummaryStreamParams {
 }
 
 const DEFAULT_TIMEOUT_MS = 15_000;
-const IDLE: SummaryState = { status: "idle", advice: "", summary: "", source: null };
+const IDLE: SummaryState = { status: "idle", advice: "", summary: "", source: null, action: null };
 
 // Keep only the text under "### 종합 조언", stopping at the next heading.
 export function extractAdvice(text: string): string {
@@ -58,7 +59,7 @@ export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
     let finished = false;
     let buffer = "";
     const startedAt = Date.now();
-    setState({ status: "connecting", advice: "", summary: "", source: null });
+    setState({ status: "connecting", advice: "", summary: "", source: null, action: null });
 
     const finish = (next: SummaryState) => {
       if (finished) return;
@@ -72,7 +73,7 @@ export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
     };
 
     const fallBack = () =>
-      finish({ status: "fallback", ...fallbackRef.current, source: "fallback" });
+      finish({ status: "fallback", ...fallbackRef.current, source: "fallback", action: null });
 
     // Fall back only if not even the first chunk arrives in time.
     const timer = setTimeout(fallBack, timeoutMs);
@@ -84,15 +85,21 @@ export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
           if (finished) return;
           clearTimeout(timer);
           buffer += text;
-          setState({ status: "streaming", advice: extractAdvice(buffer), summary: "", source: null });
+          setState({ status: "streaming", advice: extractAdvice(buffer), summary: "", source: null, action: null });
         },
         onComplete: (data) => {
           if (finished) return;
           try {
-            const parsed = JSON.parse(data) as { interpretation?: string; summary?: string };
+            const parsed = JSON.parse(data) as { interpretation?: string; summary?: string; action?: string };
             const advice = extractAdvice(parsed.interpretation ?? "");
             if (!advice) throw new Error("Empty advice");
-            finish({ status: "completed", advice, summary: parsed.summary ?? "", source: "llm" });
+            finish({ 
+              status: "completed", 
+              advice, 
+              summary: parsed.summary ?? "", 
+              source: "llm", 
+              action: parsed.action ?? null 
+            });
           } catch {
             fallBack();
           }

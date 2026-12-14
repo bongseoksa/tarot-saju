@@ -115,10 +115,13 @@ const THREE_CARD_FORMAT = `## 응답 형식
 
 // Summary mode format: keep in sync with packages/shared/src/prompts/v2-summary.ts
 const SUMMARY_FORMAT = `## 응답 형식
-아래 2개 섹션만 정확히 이 제목 그대로 사용하여 답변하세요. 제목을 변형하거나 생략하지 마세요.
+아래 3개 섹션만 정확히 이 제목 그대로 사용하여 답변하세요. 제목을 변형하거나 생략하지 마세요.
 
 ### 종합 조언
 (과거→현재→미래 흐름을 사용자 입장에서 하나로 잇는 조언. "지금~", "앞으로~"처럼 사용자에게 직접 말하세요. 250~350자)
+
+### 지금 할 행동
+(동사로 끝나는 구체적인 행동 한 줄. 시간, 장소, 대상 중 하나 이상 포함. 오늘 안에 할 수 있는 것, 40자 이내. 예: "오늘 저녁 친구에게 먼저 연락하기")
 
 ### 한줄 요약
 (사용자에게 건네는 한마디, 20자 이내. 예: "지금의 불안은 성장통이에요")
@@ -149,8 +152,13 @@ function localBuildPrompt(request) {
 function parseResponse(raw) {
   const summaryMatch = raw.match(/###\s*한줄 요약\s*\n(.+)/);
   const summary = summaryMatch ? summaryMatch[1].trim() : "";
-  const interpretation = raw.replace(/###\s*한줄 요약\s*\n.+/, "").trim();
-  return { interpretation, summary };
+  const actionMatch = raw.match(/###\s*지금 할 행동\s*\n(.+)/);
+  const action = actionMatch ? actionMatch[1].trim() : null;
+  const interpretation = raw
+    .replace(/###\s*한줄 요약\s*\n.+/, "")
+    .replace(/###\s*지금 할 행동\s*\n.+/, "")
+    .trim();
+  return { interpretation, summary, action };
 }
 
 const OLLAMA_URL = process.env.OLLAMA_URL ?? "http://localhost:11434";

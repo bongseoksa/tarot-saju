@@ -63,6 +63,12 @@ export interface ReadingResult {
   request: ReadingRequest;
   interpretation: string;
   summary: string;
+  action?: string;
+  checkin?: {
+    status: 'done' | 'failed' | 'skipped';
+    note: string;
+    updatedAt: string;
+  };
   createdAt: string;
 }
 

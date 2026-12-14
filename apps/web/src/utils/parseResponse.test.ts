@@ -96,3 +96,19 @@ describe("validateResponse", () => {
     expect(result.failures).toContain("forbidden_word:절망적");
   });
 });
+
+describe("action line", () => {
+  const raw = "### 종합 조언\n지금은 천천히 움직이세요.\n\n### 지금 할 행동\n오늘 저녁 친구에게 먼저 연락하기\n\n### 한줄 요약\n먼저 다가가 보세요";
+  it("extracts the action line", () => {
+    expect(parseResponse(raw).action).toBe("오늘 저녁 친구에게 먼저 연락하기");
+  });
+  it("returns null when there is no action section", () => {
+    expect(parseResponse("### 종합 조언\n조언\n\n### 한줄 요약\n요약").action).toBeNull();
+  });
+  it("keeps summary and removes the action from interpretation", () => {
+    const r = parseResponse(raw);
+    expect(r.summary).toBe("먼저 다가가 보세요");
+    expect(r.interpretation).not.toContain("지금 할 행동");
+    expect(r.interpretation).toContain("지금은 천천히 움직이세요.");
+  });
+});

@@ -102,3 +102,16 @@ describe("useHistoryStore", () => {
     expect(useHistoryStore.getState().getResult("dup")?.summary).toBe("updated");
   });
 });
+
+describe("setCheckin", () => {
+  beforeEach(() => useHistoryStore.getState().clear());
+  it("stores the check-in on the matching result only", () => {
+    const store = useHistoryStore.getState();
+    store.addResult(makeResult("id1"));
+    store.addResult(makeResult("id2"));
+    const checkin = { status: "done" as const, note: "연락함", updatedAt: "2026-12-15T00:00:00Z" };
+    useHistoryStore.getState().setCheckin("id1", checkin);
+    expect(useHistoryStore.getState().getResult("id1")?.checkin).toEqual(checkin);
+    expect(useHistoryStore.getState().getResult("id2")?.checkin).toBeUndefined();
+  });
+});

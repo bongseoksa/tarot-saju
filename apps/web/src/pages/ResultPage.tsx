@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useParams, Link, useLocation, useNavigate } from "react-router";
 import { useReadingStore } from "@/stores/useReadingStore";
+import { CheckinCard } from "@/components/CheckinCard";
 import { useHistoryStore } from "@/stores/useHistoryStore";
 import { getCardById, getCardImageUrl } from "@/utils/cardUtils";
 import { saveSharedReading } from "@/lib/shareService";
@@ -95,6 +96,7 @@ export default function ResultPage() {
     ? stream.advice
     : (storedSections.find((sec) => sec.title === ADVICE_TITLE)?.content ?? "");
   const summary = isLive ? stream.summary : storedResult!.summary;
+  const action = isLive ? stream.action : (storedResult?.action ?? null);
   // Saved and shared text keeps the original four-section format.
   const interpretation = [...positionSections, { title: ADVICE_TITLE, content: advice }]
     .map((sec) => `### ${sec.title}\n${sec.content}`)
@@ -153,9 +155,10 @@ export default function ResultPage() {
       request: { themeId, cards },
       interpretation,
       summary,
+      action: stream.action ?? undefined,
       createdAt: new Date().toISOString(),
     });
-  }, [isLive, stream.status, themeId, resultId, cards, interpretation, summary, addResult]);
+  }, [isLive, stream.status, stream.action, themeId, resultId, cards, interpretation, summary, addResult]);
 
   // Record result_view once, when the result first becomes visible.
   useEffect(() => {
@@ -225,6 +228,20 @@ export default function ResultPage() {
             {summary || <span className="text-on-primary-container/50">한마디를 고르는 중이에요</span>}
           </p>
         </section>
+      )}
+
+      {/* Suggested action, plus a check-in when the reading is reopened from history */}
+      {action && (
+        <section className="mt-3 rounded-2xl bg-surface-container px-4 py-4">
+          <p className="text-xs font-semibold text-primary">지금 할 행동</p>
+          <p className="mt-1 text-sm font-semibold leading-relaxed text-on-surface">{action}</p>
+        </section>
+      )}
+      {action && !isLive && resultId && (
+        <CheckinCard
+          initial={storedResult?.checkin}
+          onSave={(checkin) => useHistoryStore.getState().setCheckin(resultId, checkin)}
+        />
       )}
 
       {/* Accordion Sections */}

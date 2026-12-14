@@ -55,3 +55,13 @@ describe("validateResponse by mode", () => {
     );
   });
 });
+
+describe("local proxy copy", () => {
+  it("embeds the same summary format as packages/shared", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const { SUMMARY_FORMAT } = await import("@shared/prompts/v2-summary");
+    const proxy = readFileSync(resolve(__dirname, "../../../../scripts/local-proxy.mjs"), "utf8");
+    expect(proxy).toContain(SUMMARY_FORMAT);
+  });
+});
