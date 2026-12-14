@@ -27,15 +27,27 @@ export function buildStaticPosition(
     .slice(0, 2)
     .join(", ");
 
+  // Context hints in the card data describe the upright meaning only.
   let hint = "";
-  if (card.contextHints?.[category]) {
-    hint = card.contextHints[category].split(",")[0].trim();
-  } else if (card.contextHints?.general) {
-    hint = card.contextHints.general.split(",")[0].trim();
+  if (!isReversed) {
+    const source = card.contextHints?.[category] ?? card.contextHints?.general;
+    if (source) hint = firstPhrase(source);
   }
 
   const base = `${position}의 ${card.nameKo}${isReversed ? "(역방향)" : ""}: ${keywords}.`;
   return hint ? `${base} ${hint}.` : base;
+}
+
+/** First comma-separated phrase, ignoring commas inside parentheses. */
+function firstPhrase(text: string): string {
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === "(") depth++;
+    else if (ch === ")") depth = Math.max(0, depth - 1);
+    else if (ch === "," && depth === 0) return text.slice(0, i).trim();
+  }
+  return text.trim();
 }
 
 /**
@@ -56,7 +68,10 @@ export function buildStaticSummary(
   const source = target.isReversed ? target.card.meaningReversed : target.card.meaningUpright;
   const firstKeyword = source.split(",")[0].trim();
 
-  return `${names}의 흐름이에요. 지금은 '${firstKeyword}'에 마음을 두어 보세요.`;
+  // A reversed keyword is usually a caution, so do not ask the user to hold on to it.
+  return target.isReversed
+    ? `${names}의 흐름이에요. 지금은 '${firstKeyword}' 쪽을 조심스럽게 살펴보세요.`
+    : `${names}의 흐름이에요. 지금은 '${firstKeyword}'에 마음을 두어 보세요.`;
 }
 
 /**
@@ -67,5 +82,6 @@ export function buildStaticOneLiner(entries: { card: TarotCard; isReversed: bool
   if (entries.length === 0) return "";
   const target = entries[1] ?? entries[0];
   const source = target.isReversed ? target.card.meaningReversed : target.card.meaningUpright;
-  return `'${source.split(",")[0].trim()}'에 마음을 둘 때예요`;
+  const kw = source.split(",")[0].trim();
+  return target.isReversed ? `'${kw}' 쪽을 살펴볼 때예요` : `'${kw}'에 마음을 둘 때예요`;
 }
