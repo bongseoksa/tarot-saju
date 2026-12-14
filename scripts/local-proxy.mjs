@@ -1,12 +1,27 @@
 /**
  * Local proxy server that mimics the interpret Edge Function.
  * Calls local Ollama and streams SSE responses.
- * Usage: node scripts/local-proxy.mjs
+ * Usage: node scripts/local-proxy.mjs   (PORT, OLLAMA_URL, LLM_MODEL, ALLOWED_ORIGINS, LLM_TIMEOUT_MS)
+ * Request validation and limits come from supabase/functions/_shared/guard.ts
+ * (Node 22.18+ strips the TypeScript types on import).
  */
 import http from "node:http";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+
+import {
+  validateReadingRequest,
+  parseAllowedOrigins,
+  isOriginAllowed,
+  corsHeaders,
+  parseTimeoutMs,
+  fetchWithTimeout,
+  maxOutputTokens,
+  createRateLimiter,
+  clientIp,
+  RATE_LIMIT,
+} from "../supabase/functions/_shared/guard.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, "..");
@@ -141,40 +156,62 @@ function parseResponse(raw) {
 const OLLAMA_URL = process.env.OLLAMA_URL ?? "http://localhost:11434";
 // One model setting shared with the Edge Function (supabase/functions/interpret)
 const LLM_MODEL = process.env.LLM_MODEL ?? "gemma4:12b";
-const PORT = 54321;
+const PORT = Number(process.env.PORT ?? 54321);
+const ALLOWED_ORIGINS = parseAllowedOrigins(process.env.ALLOWED_ORIGINS);
+const LLM_TIMEOUT_MS = parseTimeoutMs(process.env.LLM_TIMEOUT_MS);
+const KNOWN_IDS = { themeIds: THEMES.map((t) => t.id), cardIds: cardsJson.map((c) => c.id) };
+const limiter = createRateLimiter(RATE_LIMIT);
 
 const server = http.createServer(async (req, res) => {
-  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization" };
+  const origin = req.headers.origin;
+  const cors = corsHeaders(origin, ALLOWED_ORIGINS);
+  const sendJson = (status, body, extra = {}) => {
+    res.writeHead(status, { ...cors, ...extra, "Content-Type": "application/json" });
+    res.end(JSON.stringify(body));
+  };
 
+  if (!isOriginAllowed(origin, ALLOWED_ORIGINS)) { sendJson(403, { error: "Origin not allowed" }); return; }
   if (req.method === "OPTIONS") { res.writeHead(204, cors); res.end(); return; }
 
   if (req.url === "/functions/v1/interpret" && req.method === "POST") {
-    let body = "";
-    for await (const chunk of req) body += chunk;
-    const { themeId, cards, mode } = JSON.parse(body);
-
-    if (!themeId || !Array.isArray(cards) || cards.length === 0) {
-      res.writeHead(400, { ...cors, "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: "Invalid request" }));
+    const forwardedIp = clientIp(new Headers(req.headers));
+    const ip = forwardedIp === "unknown" ? req.socket.remoteAddress ?? "unknown" : forwardedIp;
+    if (!limiter.take(ip)) {
+      sendJson(429, { error: "Too many requests" }, { "Retry-After": "10" });
       return;
     }
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    let parsedBody;
+    try { parsedBody = JSON.parse(body); } catch { sendJson(400, { error: "Invalid request: body must be JSON" }); return; }
+    const checked = validateReadingRequest(parsedBody, KNOWN_IDS);
+    if (!checked.ok) {
+      console.log(`[proxy] 400 ${checked.error}`);
+      sendJson(400, { error: `Invalid request: ${checked.error}` });
+      return;
+    }
+    const { themeId, cards, mode } = checked.value;
 
     const prompt = localBuildPrompt({ themeId, cards, mode });
     console.log(`[proxy] mode=${mode ?? "full"}, themeId=${themeId}, cards=${cards.map(c=>c.cardId).join(",")}`);
 
-    let ollamaRes;
+    let upstream;
     try {
-      ollamaRes = await fetch(`${OLLAMA_URL}/api/generate`, {
+      upstream = await fetchWithTimeout(fetch, `${OLLAMA_URL}/api/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // think: false — reasoning models (gemma4) otherwise stream minutes of hidden thinking first
-        body: JSON.stringify({ model: LLM_MODEL, prompt, stream: true, think: false }),
-      });
+        body: JSON.stringify({ model: LLM_MODEL, prompt, stream: true, think: false, options: { num_predict: maxOutputTokens(mode) } }),
+      }, LLM_TIMEOUT_MS);
     } catch (e) {
-      res.writeHead(502, { ...cors, "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: "AI service unavailable" }));
+      console.log(`[proxy] 502 upstream failed: ${e.message}`);
+      sendJson(502, { error: "AI service unavailable" });
       return;
     }
+    const ollamaRes = upstream.response;
+    if (!ollamaRes.ok || !ollamaRes.body) { upstream.abort(); sendJson(502, { error: "AI service unavailable" }); return; }
+    // Client left: stop the upstream generation too
+    res.on("close", () => { if (!res.writableFinished) upstream.abort(); });
 
     res.writeHead(200, { ...cors, "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "Connection": "keep-alive" });
 
@@ -198,10 +235,13 @@ const server = http.createServer(async (req, res) => {
         }
       }
     } catch (e) {
-      res.write(`data: ${JSON.stringify({ type: "error", data: e.message })}\n\n`);
+      upstream.clear();
+      res.write(`data: ${JSON.stringify({ type: "error", data: "AI service timeout" })}\n\n`);
       res.end();
+      console.log(`[proxy] upstream aborted: ${e.message}`);
       return;
     }
+    upstream.clear();
 
     const parsed = parseResponse(fullText);
     res.write(`data: ${JSON.stringify({ type: "done", data: JSON.stringify(parsed) })}\n\n`);
