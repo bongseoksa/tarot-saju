@@ -19,13 +19,14 @@ export function getRandomReversed(): boolean {
   return Math.random() < 0.5;
 }
 
+// WebP files are generated from the design PNGs by scripts/build-card-images.mjs.
 const cardImages = import.meta.glob<{ default: string }>(
-  "@/assets/cards/*.png",
+  "@/assets/cards/*.webp",
   { eager: true },
 );
 
 export function getCardImageUrl(cardId: number): string {
-  const fileName = `card_${String(cardId).padStart(2, "0")}.png`;
+  const fileName = `card_${String(cardId).padStart(2, "0")}.webp`;
   const match = Object.entries(cardImages).find(([path]) =>
     path.endsWith(`/${fileName}`),
   );
@@ -34,7 +35,7 @@ export function getCardImageUrl(cardId: number): string {
 
 export function getCardBackUrl(): string {
   const match = Object.entries(cardImages).find(([path]) =>
-    path.endsWith("/card_back.png"),
+    path.endsWith("/card_back.webp"),
   );
   return match ? match[1].default : "";
 }

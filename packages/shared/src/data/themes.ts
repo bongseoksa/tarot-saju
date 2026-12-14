@@ -5,7 +5,7 @@ export const THEMES: TarotTheme[] = [
     id: "daily-today",
     category: "daily",
     title: "오늘의 타로",
-    description: "오늘 하루는 어떨까? 카드 한 장에 담긴 오늘의 메시지.",
+    description: "오늘 하루는 어떨까? 세 장의 카드로 읽는 오늘의 흐름.",
     tags: ["#오늘", "#하루운세"],
     spreadType: "three-card",
     positions: ["과거", "현재", "미래"],

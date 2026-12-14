@@ -98,6 +98,7 @@ export default function SharedResultPage() {
                 <div className="h-24 w-16 overflow-hidden rounded-lg border border-outline-variant">
                   <img
                     src={getCardImageUrl(dc.cardId)}
+                    decoding="async"
                     alt={card.nameKo}
                     className={`h-full w-full object-cover ${dc.isReversed ? "rotate-180" : ""}`}
                   />

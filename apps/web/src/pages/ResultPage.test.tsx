@@ -10,6 +10,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import ResultPage from "@/pages/ResultPage";
 import { useReadingStore } from "@/stores/useReadingStore";
+import { DISCLOSURE } from "@/lib/disclosure";
 
 function sseResponse(lines: string[]): Response {
   const encoder = new TextEncoder();
@@ -76,5 +77,12 @@ describe("ResultPage", () => {
     expect(await screen.findByText(/의 흐름이에요/)).toBeInTheDocument();
     expect(screen.queryByText("홈으로 돌아가기")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "공유하기" })).toBeInTheDocument();
+  });
+  it("shows the entertainment and AI disclosure on the result", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("fail", { status: 500 }));
+
+    renderResult("result-disclosure");
+
+    expect(await screen.findByText(DISCLOSURE)).toBeInTheDocument();
   });
 });

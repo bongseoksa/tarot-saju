@@ -256,6 +256,9 @@ GTM/GA4는 사용자 행동 분석용이며, API 오류·결제 실패·JS 예�
 | 변수 | 용도 |
 |---|---|
 | `OLLAMA_URL` | Ollama 엔드포인트 — Quick Tunnel URL (백엔드 전용, 실행마다 변경) |
+| `LLM_MODEL` | 모델 이름 (기본 `gemma4:12b`) |
+| `ALLOWED_ORIGINS` | `interpret`를 부를 수 있는 웹 출처, 쉼표 목록. 비우면 localhost만 허용 |
+| `LLM_TIMEOUT_MS` | 상류 LLM 호출 제한 시간 (기본 20000) |
 | `SENTRY_DSN` | Sentry Edge Function DSN |
 
 ### 로컬 개발

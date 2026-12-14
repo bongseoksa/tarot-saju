@@ -10,6 +10,7 @@ import { track } from "@/lib/analytics";
 import InterstitialSlot from "@/components/ads/InterstitialSlot";
 import BannerSlot from "@/components/ads/BannerSlot";
 import { useSummaryStream } from "@/hooks/useSummaryStream";
+import { DISCLOSURE } from "@/lib/disclosure";
 import { buildStaticOneLiner, buildStaticPosition, buildStaticSummary } from "@/lib/staticReading";
 
 const ADVICE_TITLE = "종합 조언";
@@ -180,6 +181,7 @@ export default function ResultPage() {
                 <div className="h-24 w-16 overflow-hidden rounded-lg border border-outline-variant">
                   <img
                     src={getCardImageUrl(dc.cardId)}
+                    decoding="async"
                     alt={card.nameKo}
                     className={`h-full w-full object-cover ${dc.isReversed ? "rotate-180" : ""}`}
                   />
@@ -268,7 +270,16 @@ export default function ResultPage() {
           {advice || (isStreaming ? "점하나가 흐름을 정리하고 있어요" : "")}
           {isStreaming && <span className="ml-0.5 inline-block h-3.5 w-1 animate-pulse bg-primary" />}
         </p>
+        {/* Be honest when the LLM did not answer in time and the static text is shown */}
+        {isLive && stream.source === "fallback" && (
+          <p className="mt-2 text-xs text-on-surface-variant">지금은 기본 해석을 보여 드려요</p>
+        )}
       </section>
+
+      {/* Entertainment and AI notice (docs/renewal/2026-12-14/12-legal-policy.md sections 5, 6) */}
+      <p className="mt-3 px-1 text-xs leading-relaxed text-on-surface-variant">
+        <span>{DISCLOSURE}</span> 의료, 법률, 재정 판단은 전문가와 상의하세요.
+      </p>
 
       {/* Ad Slot */}
       <div className="mt-6">

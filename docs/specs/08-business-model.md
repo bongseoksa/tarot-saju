@@ -65,6 +65,7 @@
 - 배너: 결과 화면 하단 매회
 - 실제 광고 SDK(AdSense)는 호스팅, 도메인 확정 뒤. 첫 구현은 광고 자리 컴포넌트, 빈도 제어, 계측까지
 - 노출 대상이었지만 규칙으로 빠진 경우도 계측한다
+- 실제 광고가 없는 동안은 광고 자리(전면, 배너, 홈 목록)를 그리지 않는다(`apps/web/src/lib/adPolicy.ts`의 `HAS_AD_CONTENT = false`, 2026-12-14). 빈 오버레이는 팝업, 내용 없는 화면 금지에 걸릴 수 있다(`docs/renewal/2026-12-14/12-legal-policy.md` 4장). 빈도 규칙과 `ad_interstitial` 계측은 그대로 돈다. `eligible`은 규칙의 판단, `shown`은 실제로 그렸을 때만 true이고, 규칙이 골랐지만 광고가 없으면 `reason`은 `no_ad_content`
 
 ## 6. 계측 이벤트 (데이터 부서 설계, 대표 검토)
 
@@ -75,7 +76,7 @@
 | `home_view` | `HomePage.tsx` 진입 | — | 방문, 재방문(1일, 7일) |
 | `reading_start` | `ReadingPage.tsx` 진입 | `theme_id` | 퍼널 |
 | `view_result_click` | `ReadingPage.tsx` `handleViewResult` | `theme_id`, `reading_index` | 결과 도달률 분모 |
-| `ad_interstitial` | 전면 광고 판단 시점 | `shown`, `reason`(shown, first_reading, frequency), `reading_index` | 방문당 광고, 규칙 검증 |
+| `ad_interstitial` | 전면 광고 판단 시점 | `shown`, `eligible`, `reason`(shown, no_ad_content, first_reading, frequency), `reading_index` | 방문당 광고, 규칙 검증 |
 | `result_view` | `ResultPage.tsx` 결과 표시 | `theme_id`, `from_store` | 결과 도달률 분자 |
 | `summary_ready` | 종합 조언 표시 | `source`(llm, cache, fallback), `latency_ms` | D-v1 대체율, 응답 시간 |
 | `share_click` | `ResultPage.tsx` `handleShare` | `method`(web_share, clipboard) | 공유 |

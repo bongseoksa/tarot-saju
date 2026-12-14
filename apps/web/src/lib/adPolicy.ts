@@ -4,6 +4,13 @@
  */
 
 /**
+ * Whether a real ad SDK is wired up. Until then every ad slot would be an empty box,
+ * so slots render nothing (docs/renewal/2026-12-14/12-legal-policy.md section 4).
+ * The frequency rule and the ad_interstitial event still run as before.
+ */
+export const HAS_AD_CONTENT = false;
+
+/**
  * Determines whether to show an interstitial advertisement based on the reading index.
  * 
  * @param n - The current reading index (starting from 1)

@@ -1,0 +1,182 @@
+// Request validation and abuse policy for the interpret Edge Function
+// (supabase/functions/_shared/guard.ts, also used by scripts/local-proxy.mjs).
+import { describe, it, expect, vi } from "vitest";
+import {
+  validateReadingRequest,
+  parseAllowedOrigins,
+  isOriginAllowed,
+  corsHeaders,
+  parseTimeoutMs,
+  fetchWithTimeout,
+  maxOutputTokens,
+  createRateLimiter,
+  clientIp,
+  DEFAULT_LLM_TIMEOUT_MS,
+} from "../../../../supabase/functions/_shared/guard.ts";
+import { THEMES, TAROT_CARDS } from "@tarot-saju/shared";
+
+const known = {
+  themeIds: THEMES.map((t) => t.id),
+  cardIds: TAROT_CARDS.map((c) => c.id),
+};
+
+const goodCards = [
+  { cardId: 0, positionIndex: 0, isReversed: false },
+  { cardId: 13, positionIndex: 1, isReversed: true },
+  { cardId: 21, positionIndex: 2, isReversed: false },
+];
+
+describe("validateReadingRequest", () => {
+  it("accepts a valid summary request and returns a clean copy", () => {
+    const result = validateReadingRequest(
+      { themeId: "daily-today", cards: goodCards, mode: "summary", extra: "x" },
+      known,
+    );
+    expect(result).toEqual({
+      ok: true,
+      value: { themeId: "daily-today", cards: goodCards, mode: "summary" },
+    });
+  });
+
+  it("defaults a missing mode to full", () => {
+    const result = validateReadingRequest({ themeId: "daily-today", cards: goodCards }, known);
+    expect(result.ok && result.value.mode).toBe("full");
+  });
+
+  it.each([
+    ["not an object", null],
+    ["unknown theme", { themeId: "nope", cards: goodCards }],
+    ["missing theme", { cards: goodCards }],
+    ["two cards", { themeId: "daily-today", cards: goodCards.slice(0, 2) }],
+    ["four cards", { themeId: "daily-today", cards: [...goodCards, { cardId: 5, positionIndex: 2, isReversed: false }] }],
+    ["cards not an array", { themeId: "daily-today", cards: "0,1,2" }],
+    ["duplicate card ids", { themeId: "daily-today", cards: [goodCards[0], { ...goodCards[1], cardId: 0 }, goodCards[2]] }],
+    ["card id out of range", { themeId: "daily-today", cards: [goodCards[0], goodCards[1], { ...goodCards[2], cardId: 22 }] }],
+    ["negative card id", { themeId: "daily-today", cards: [{ ...goodCards[0], cardId: -1 }, goodCards[1], goodCards[2]] }],
+    ["non-integer card id", { themeId: "daily-today", cards: [{ ...goodCards[0], cardId: 1.5 }, goodCards[1], goodCards[2]] }],
+    ["string orientation", { themeId: "daily-today", cards: [{ ...goodCards[0], isReversed: "true" }, goodCards[1], goodCards[2]] }],
+    ["missing orientation", { themeId: "daily-today", cards: [{ cardId: 0, positionIndex: 0 }, goodCards[1], goodCards[2]] }],
+    ["repeated position", { themeId: "daily-today", cards: [goodCards[0], { ...goodCards[1], positionIndex: 0 }, goodCards[2]] }],
+    ["position out of range", { themeId: "daily-today", cards: [goodCards[0], goodCards[1], { ...goodCards[2], positionIndex: 3 }] }],
+    ["unknown mode", { themeId: "daily-today", cards: goodCards, mode: "essay" }],
+  ])("rejects %s", (_name, body) => {
+    const result = validateReadingRequest(body, known);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toMatch(/\S/);
+  });
+});
+
+describe("origin allowlist", () => {
+  it("parses a comma list and trims entries", () => {
+    expect(parseAllowedOrigins(" https://a.app, https://b.app ,,")).toEqual([
+      "https://a.app",
+      "https://b.app",
+    ]);
+    expect(parseAllowedOrigins(undefined)).toEqual([]);
+  });
+
+  it("allows only listed origins when the list is set", () => {
+    const allowed = ["https://jeomhana.app"];
+    expect(isOriginAllowed("https://jeomhana.app", allowed)).toBe(true);
+    expect(isOriginAllowed("https://evil.example", allowed)).toBe(false);
+    expect(isOriginAllowed("http://localhost:5173", allowed)).toBe(false);
+  });
+
+  it("allows only localhost when the list is empty (local development)", () => {
+    expect(isOriginAllowed("http://localhost:5182", [])).toBe(true);
+    expect(isOriginAllowed("http://127.0.0.1:5173", [])).toBe(true);
+    expect(isOriginAllowed("https://evil.example", [])).toBe(false);
+    expect(isOriginAllowed("http://localhost.evil.example", [])).toBe(false);
+  });
+
+  it("lets requests without an Origin header through (not a browser)", () => {
+    expect(isOriginAllowed(null, ["https://jeomhana.app"])).toBe(true);
+  });
+
+  it("echoes an allowed origin and never sends a wildcard", () => {
+    const allowed = ["https://jeomhana.app"];
+    expect(corsHeaders("https://jeomhana.app", allowed)["Access-Control-Allow-Origin"]).toBe(
+      "https://jeomhana.app",
+    );
+    const denied = corsHeaders("https://evil.example", allowed);
+    expect(denied["Access-Control-Allow-Origin"]).toBeUndefined();
+    expect(denied.Vary).toBe("Origin");
+  });
+});
+
+describe("upstream timeout", () => {
+  it("parses LLM_TIMEOUT_MS with a 20 s default", () => {
+    expect(DEFAULT_LLM_TIMEOUT_MS).toBe(20_000);
+    expect(parseTimeoutMs(undefined)).toBe(20_000);
+    expect(parseTimeoutMs("5000")).toBe(5000);
+    expect(parseTimeoutMs("abc")).toBe(20_000);
+    expect(parseTimeoutMs("0")).toBe(20_000);
+  });
+
+  it("aborts a fetch that takes longer than the timeout", async () => {
+    vi.useFakeTimers();
+    const slowFetch = vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+        }),
+    );
+    const pending = fetchWithTimeout(slowFetch as unknown as typeof fetch, "http://x", {}, 1000);
+    const assertion = expect(pending).rejects.toThrow();
+    await vi.advanceTimersByTimeAsync(1001);
+    await assertion;
+    vi.useRealTimers();
+  });
+
+  it("returns the response and a cancel handle when the fetch is fast", async () => {
+    const res = new Response("ok");
+    const fastFetch = vi.fn(async () => res);
+    const { response, clear } = await fetchWithTimeout(
+      fastFetch as unknown as typeof fetch,
+      "http://x",
+      {},
+      1000,
+    );
+    expect(response).toBe(res);
+    clear();
+  });
+});
+
+describe("output cap", () => {
+  it("caps output tokens per mode", () => {
+    expect(maxOutputTokens("summary")).toBeLessThan(maxOutputTokens("full"));
+    expect(maxOutputTokens("summary")).toBeGreaterThan(0);
+    expect(maxOutputTokens("full")).toBeLessThanOrEqual(2048);
+  });
+});
+
+describe("per-IP token bucket", () => {
+  it("allows a burst up to capacity, then refills over time", () => {
+    let now = 0;
+    const limiter = createRateLimiter({ capacity: 3, refillPerSec: 0.5, now: () => now });
+    expect([1, 2, 3].map(() => limiter.take("1.1.1.1"))).toEqual([true, true, true]);
+    expect(limiter.take("1.1.1.1")).toBe(false);
+    expect(limiter.take("2.2.2.2")).toBe(true);
+    now += 2000; // one token back
+    expect(limiter.take("1.1.1.1")).toBe(true);
+    expect(limiter.take("1.1.1.1")).toBe(false);
+  });
+
+  it("does not grow without bound", () => {
+    const now = 0;
+    const limiter = createRateLimiter({ capacity: 1, refillPerSec: 1, maxKeys: 10, now: () => now });
+    for (let i = 0; i < 50; i++) limiter.take(`ip-${i}`);
+    expect(limiter.size()).toBeLessThanOrEqual(10);
+  });
+});
+
+describe("clientIp", () => {
+  it("uses the first x-forwarded-for entry", () => {
+    const headers = new Headers({ "x-forwarded-for": "9.9.9.9, 10.0.0.1" });
+    expect(clientIp(headers)).toBe("9.9.9.9");
+  });
+
+  it("falls back to a fixed key", () => {
+    expect(clientIp(new Headers())).toBe("unknown");
+  });
+});

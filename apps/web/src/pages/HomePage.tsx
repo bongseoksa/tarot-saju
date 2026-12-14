@@ -4,6 +4,8 @@ import { THEMES } from "@tarot-saju/shared";
 import { CATEGORIES, getCategoryMeta } from "@/data/categories";
 import type { CategoryId } from "@/data/categories";
 import mascotIdle from "@/assets/mascot/mascot-idle.png";
+import { DISCLOSURE } from "@/lib/disclosure";
+import { HAS_AD_CONTENT } from "@/lib/adPolicy";
 
 const QUICK_ACTIONS = THEMES.filter((t) => t.category === "daily");
 const QUICK_ICONS: Record<string, string> = {
@@ -87,7 +89,7 @@ export default function HomePage() {
           return (
             <div key={theme.id}>
               {/* Ad Slot after 2nd card */}
-              {index === AD_INSERT_INDEX && <AdSlot />}
+              {HAS_AD_CONTENT && index === AD_INSERT_INDEX && <AdSlot />}
               <Link
                 to={`/reading/${theme.id}`}
                 className="flex overflow-hidden rounded-2xl bg-surface-container-lowest shadow-sm"
@@ -130,13 +132,14 @@ export default function HomePage() {
       {/* Footer */}
       <footer className="mt-12 space-y-2 text-center text-xs text-on-surface-variant">
         <div className="flex justify-center gap-4">
-          <a href="https://notion.so" target="_blank" rel="noopener noreferrer" className="underline">
+          <Link to="/terms" className="underline">
             이용약관
-          </a>
-          <a href="https://notion.so" target="_blank" rel="noopener noreferrer" className="underline">
+          </Link>
+          <Link to="/privacy" className="underline">
             개인정보처리방침
-          </a>
+          </Link>
         </div>
+        <p>{DISCLOSURE}</p>
         <p>&copy; 2024 JeomHana. All rights reserved.</p>
       </footer>
     </div>
