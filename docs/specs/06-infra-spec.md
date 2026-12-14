@@ -65,6 +65,8 @@
 | 8GB+ | gemma4:e4b (8B) | 30~90초 |
 | 16GB+ | gemma4:e4b (8B) | 10~30초 |
 
+> 구현 → 2026-12-14부터 모델 이름은 `LLM_MODEL` 하나로 정한다(기본 `gemma4:12b`, Edge Function과 `scripts/local-proxy.mjs` 공통). 출시 서빙 결정은 `08-business-model.md` 9장.
+>
 > **현재 사용 모델**: `gemma4:e4b` — gemma2:2b 대비 존댓말/심리적 공감 규칙 준수율이 크게 향상됨. 응답 시간이 길어지므로 FE 타임아웃을 90초로 설정.
 
 ### Edge Function 스트리밍 중계 구조

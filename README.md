@@ -8,10 +8,10 @@
 
 - Node.js 22+
 - pnpm
-- [Ollama](https://ollama.com/) 설치 + gemma4:e4b 모델 다운로드
+- [Ollama](https://ollama.com/) 설치 + gemma4:12b 모델 다운로드 (다른 모델은 `LLM_MODEL`로 지정)
 
 ```bash
-ollama pull gemma4:e4b
+ollama pull gemma4:12b
 ```
 
 ### 1. 의존성 설치

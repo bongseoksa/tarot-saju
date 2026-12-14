@@ -139,6 +139,8 @@ function parseResponse(raw) {
 }
 
 const OLLAMA_URL = process.env.OLLAMA_URL ?? "http://localhost:11434";
+// One model setting shared with the Edge Function (supabase/functions/interpret)
+const LLM_MODEL = process.env.LLM_MODEL ?? "gemma4:12b";
 const PORT = 54321;
 
 const server = http.createServer(async (req, res) => {
@@ -165,7 +167,8 @@ const server = http.createServer(async (req, res) => {
       ollamaRes = await fetch(`${OLLAMA_URL}/api/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "gemma4:e4b", prompt, stream: true }),
+        // think: false — reasoning models (gemma4) otherwise stream minutes of hidden thinking first
+        body: JSON.stringify({ model: LLM_MODEL, prompt, stream: true, think: false }),
       });
     } catch (e) {
       res.writeHead(502, { ...cors, "Content-Type": "application/json" });
@@ -213,6 +216,6 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => {
   console.log(`[local-proxy] listening on http://localhost:${PORT}`);
-  console.log(`[local-proxy] Ollama: ${OLLAMA_URL}`);
+  console.log(`[local-proxy] Ollama: ${OLLAMA_URL} (model ${LLM_MODEL})`);
   console.log(`[local-proxy] FE should use VITE_SUPABASE_URL=http://localhost:${PORT}`);
 });
