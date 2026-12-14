@@ -175,6 +175,7 @@ Sprint 0                Sprint 1                    Sprint 2        Sprint 3
 | 서빙 설정 정리 (2026-12-14) | 출시 서빙 결정(스펙 08 9장). 모델 이름을 `LLM_MODEL` 하나로(기본 `gemma4:12b`, Edge Function과 `local-proxy` 공통). `validateResponse(raw, mode)`로 summary 모드 검사. Edge Function 사본 `_shared/mod.ts`에 summary 모드 동기화(배포본이 summary를 몰랐음) + 어긋남 테스트 `edgeSync.test.ts`. 결과 캐시는 v1에 넣지 않음. 총 114건 통과 |
 | 카드 섞기 수정 (2026-12-14) | 카드 선택 화면이 카드를 섞지 않아 같은 자리는 늘 같은 카드였고, 버튼 이름이 카드 이름을 알려 줬다(외부 자문 리뷰에서 발견). 방문마다 한 번 섞고(`shuffled`, Fisher-Yates) 버튼 이름은 'n번째 카드 선택'. 테스트 `ReadingPage.shuffle.test.tsx` 3건. 총 117건 통과 |
 | 정적 문장 품질 수정 (2026-12-14) | QA 감사(`docs/renewal/2026-12-14/11-qa-quality.md`) 결과: 역방향 카드에 정방향 맥락 힌트가 붙던 문제(카드 데이터의 힌트는 정방향 전용)는 역방향이면 힌트를 빼서 해결. 괄호 안 쉼표에서 힌트가 잘리던 문제 수정. 역방향 키워드를 '마음을 두어 보세요'로 권하던 대체 문구를 '조심스럽게 살펴보세요'로. 총 120건 통과 |
+| 깨진 약속 수정 (2026-12-14) | QA 직접 사용(`docs/renewal/2026-12-14/27-qa-handson.md`)에서 찾은 신뢰 결함. (1) '오늘의 타로' 설명 "카드 한 장"을 실제 3장 스프레드에 맞게 "세 장의 카드로 읽는 오늘의 흐름"으로(공용 데이터와 Edge Function 사본, 어긋남 테스트 `themeCopy.test.ts`). (2) 종합 조언이 정적 대체일 때 "지금은 기본 해석을 보여 드려요" 표시(`summary_ready { source: fallback }`는 기존대로). (3) 실제 광고가 없으면 전면, 배너, 홈 광고 자리를 그리지 않음(`HAS_AD_CONTENT`, 빈도와 계측은 유지). (4) 화면을 옮기면 맨 위에서 시작(`AppLayout`). 총 129건 통과 |
 
 ---
 

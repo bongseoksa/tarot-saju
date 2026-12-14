@@ -6,6 +6,15 @@ vi.hoisted(() => {
   vi.stubEnv("VITE_SUPABASE_ANON_KEY", "test-anon-key");
 });
 
+// These tests cover the wiring once a real ad exists; the last block covers today (no ad).
+const ad = vi.hoisted(() => ({ ready: true }));
+vi.mock("@/lib/adPolicy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/adPolicy")>()),
+  get HAS_AD_CONTENT() {
+    return ad.ready;
+  },
+}));
+
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import ResultPage from "@/pages/ResultPage";
@@ -68,6 +77,7 @@ describe("ResultPage ad wiring", () => {
     vi.restoreAllMocks();
     localStorage.clear();
     window.dataLayer = [];
+    ad.ready = true;
     useReadingStore.setState({
       themeId: "daily-today",
       cards: [
@@ -124,5 +134,18 @@ describe("ResultPage ad wiring", () => {
 
     expect(await screen.findByText("오늘은 천천히 가도 괜찮아요")).toBeInTheDocument();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "닫기" }));
+  });
+
+  // QA 27 #16: without ad content the interstitial flag must not open an empty popup.
+  it("shows no interstitial or banner box while there is no ad content", async () => {
+    ad.ready = false;
+    mockReading();
+    renderResult("ads-no-content", { interstitial: true });
+
+    expect(await screen.findByText("오늘은 천천히 가도 괜찮아요")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "광고" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("complementary", { name: "광고" })).not.toBeInTheDocument();
+    // The one-time flag is still consumed.
+    expect(screen.getByTestId("state").textContent).toBe("null");
   });
 });

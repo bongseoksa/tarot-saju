@@ -42,6 +42,7 @@ function renderResult(resultId: string) {
   );
 }
 
+const FALLBACK_NOTE = "지금은 기본 해석을 보여 드려요";
 const advice = () => screen.getByRole("region", { name: "종합 조언" });
 
 describe("ResultPage D-v1", () => {
@@ -78,6 +79,7 @@ describe("ResultPage D-v1", () => {
 
     expect(await within(advice()).findByText("오늘은 한 걸음씩 가요.")).toBeInTheDocument();
     expect(screen.getByText("한 걸음씩")).toBeInTheDocument();
+    expect(screen.queryByText(FALLBACK_NOTE)).not.toBeInTheDocument();
 
     // Saving happens in an effect after the advice is shown.
     await waitFor(() => expect(useHistoryStore.getState().getResult("dv1-stream")).toBeDefined());
@@ -95,6 +97,11 @@ describe("ResultPage D-v1", () => {
 
     const expected = buildStaticSummary(drawn.map((d) => ({ card: card(d.cardId), isReversed: d.isReversed })));
     expect(await within(advice()).findByText(expected)).toBeInTheDocument();
+    // QA 27: say plainly that this is the basic reading, and record the fallback.
+    expect(within(advice()).getByText(FALLBACK_NOTE)).toBeInTheDocument();
+    const ready = (window.dataLayer ?? []).filter((e) => e.event === "summary_ready");
+    expect(ready).toHaveLength(1);
+    expect(ready[0]).toMatchObject({ source: "fallback" });
     await waitFor(() =>
       expect(useHistoryStore.getState().getResult("dv1-fallback")?.interpretation).toContain(`### 종합 조언\n${expected}`),
     );
@@ -114,6 +121,7 @@ describe("ResultPage D-v1", () => {
     expect(screen.getByText("저장된 과거")).toBeInTheDocument();
     expect(within(advice()).getByText("저장된 조언")).toBeInTheDocument();
     expect(screen.getByText("저장된 요약")).toBeInTheDocument();
+    expect(screen.queryByText(FALLBACK_NOTE)).not.toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 

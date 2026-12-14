@@ -23,3 +23,11 @@ describe("adPolicy", () => {
     });
   });
 });
+
+describe("HAS_AD_CONTENT", () => {
+  // No ad SDK is wired yet, so ad slots must stay hidden (QA 27 "빈 자리 없음").
+  it("is false until a real ad SDK is added", async () => {
+    const { HAS_AD_CONTENT } = await import("@/lib/adPolicy");
+    expect(HAS_AD_CONTENT).toBe(false);
+  });
+});
