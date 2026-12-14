@@ -175,6 +175,7 @@ Sprint 0                Sprint 1                    Sprint 2        Sprint 3
 | 서빙 설정 정리 (2026-12-14) | 출시 서빙 결정(스펙 08 9장). 모델 이름을 `LLM_MODEL` 하나로(기본 `gemma4:12b`, Edge Function과 `local-proxy` 공통). `validateResponse(raw, mode)`로 summary 모드 검사. Edge Function 사본 `_shared/mod.ts`에 summary 모드 동기화(배포본이 summary를 몰랐음) + 어긋남 테스트 `edgeSync.test.ts`. 결과 캐시는 v1에 넣지 않음. 총 114건 통과 |
 | 카드 섞기 수정 (2026-12-14) | 카드 선택 화면이 카드를 섞지 않아 같은 자리는 늘 같은 카드였고, 버튼 이름이 카드 이름을 알려 줬다(외부 자문 리뷰에서 발견). 방문마다 한 번 섞고(`shuffled`, Fisher-Yates) 버튼 이름은 'n번째 카드 선택'. 테스트 `ReadingPage.shuffle.test.tsx` 3건. 총 117건 통과 |
 | 정적 문장 품질 수정 (2026-12-14) | QA 감사(`docs/renewal/2026-12-14/11-qa-quality.md`) 결과: 역방향 카드에 정방향 맥락 힌트가 붙던 문제(카드 데이터의 힌트는 정방향 전용)는 역방향이면 힌트를 빼서 해결. 괄호 안 쉼표에서 힌트가 잘리던 문제 수정. 역방향 키워드를 '마음을 두어 보세요'로 권하던 대체 문구를 '조심스럽게 살펴보세요'로. 총 120건 통과 |
+| 카드 이미지 경량화 (2026-12-14) | 카드 23장을 PNG(848x1264, 합계 27.4 MB)에서 WebP(360x537, 품질 82, 합계 586 kB)로 바꿈. `scripts/build-card-images.mjs`(sharp, 루트 devDependency)가 `docs/design/stitch/cards/*.png` 원본에서 `apps/web/src/assets/cards/*.webp`를 다시 만든다. 카드 `<img>`에 `decoding="async"`, 기록 화면 썸네일에 `loading="lazy"`. 테스트 `cardImages.test.ts` 2건(구현 전 실패 확인). Chrome 검증(같은 카드 3장 + 뒷면): 카드 이미지 전송 4,833,469 B → 76,278 B. 총 122건 통과 |
 
 ---
 
