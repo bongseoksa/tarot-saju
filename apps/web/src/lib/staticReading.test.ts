@@ -36,9 +36,9 @@ describe("buildStaticOneLiner", () => {
   it("names the highlighted card's first keyword in a short line", () => {
     const line = buildStaticOneLiner([
       { card: fool, isReversed: false },
-      { card: magician, isReversed: true },
+      { card: magician, isReversed: false },
     ]);
-    expect(line).toBe(`'${first(magician.meaningReversed)}'에 마음을 둘 때예요`);
+    expect(line).toBe(`'${first(magician.meaningUpright)}'에 마음을 둘 때예요`);
   });
 
   it("returns an empty string for no cards", () => {
@@ -74,3 +74,28 @@ describe("buildStaticSummary", () => {
     expect(buildStaticSummary([])).toBe("");
   });
 });
+
+// QA audit 2026-12-14 (docs/renewal/2026-12-14/11-qa-quality.md)
+describe("static text quality fixes", () => {
+  it("does not attach the upright context hint to a reversed card", () => {
+    const sun = TAROT_CARDS.find((c) => c.id === 19)!;
+    const text = buildStaticPosition(sun, true, "현재", "daily");
+    expect(text).toBe(`현재의 태양(역방향): ${sun.meaningReversed.split(",").slice(0, 2).map((k) => k.trim()).join(", ")}.`);
+  });
+
+  it("keeps a parenthesised hint whole instead of cutting it at an inner comma", () => {
+    const card = { ...TAROT_CARDS[0], contextHints: { love: "전통적 관계(결혼, 약속), 안정" } };
+    expect(buildStaticPosition(card, false, "미래", "love")).toContain(" 전통적 관계(결혼, 약속).");
+  });
+
+  it("does not tell the user to hold on to a reversed (negative) keyword", () => {
+    const entries = [
+      { card: TAROT_CARDS[0], isReversed: false },
+      { card: TAROT_CARDS[1], isReversed: true },
+    ];
+    const kw = TAROT_CARDS[1].meaningReversed.split(",")[0].trim();
+    expect(buildStaticSummary(entries)).toContain(`지금은 '${kw}' 쪽을 조심스럽게 살펴보세요.`);
+    expect(buildStaticOneLiner(entries)).toBe(`'${kw}' 쪽을 살펴볼 때예요`);
+  });
+});
+
