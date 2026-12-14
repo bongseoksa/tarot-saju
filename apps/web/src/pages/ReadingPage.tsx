@@ -1,8 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router";
 import { THEMES, TAROT_CARDS } from "@tarot-saju/shared";
 import { useReadingStore } from "@/stores/useReadingStore";
-import { getCardBackUrl, getCardImageUrl, getRandomReversed } from "@/utils/cardUtils";
+import { getCardBackUrl, getCardImageUrl, getRandomReversed, shuffled } from "@/utils/cardUtils";
 import mascotIdle from "@/assets/mascot/mascot-idle.png";
 import { track } from "@/lib/analytics";
 import { nextReadingIndex, shouldShowInterstitial } from "@/lib/adPolicy";
@@ -13,6 +13,8 @@ export default function ReadingPage() {
   const { cards, setTheme, addCard, reset } = useReadingStore();
 
   const theme = THEMES.find((t) => t.id === themeId);
+  // Shuffle once per visit so a spot on the grid does not map to a fixed card.
+  const [deck] = useState(() => shuffled(TAROT_CARDS));
 
   useEffect(() => {
     if (themeId) setTheme(themeId);
@@ -101,7 +103,7 @@ export default function ReadingPage() {
       {/* Card Grid */}
       <section className="mt-6 rounded-t-[32px] bg-surface-container-lowest p-4 shadow-sm">
         <div className="grid grid-cols-4 gap-2">
-          {TAROT_CARDS.map((card) => {
+          {deck.map((card, i) => {
             const isSelected = selectedCardIds.has(card.id);
             return (
               <button
@@ -113,7 +115,7 @@ export default function ReadingPage() {
                     ? "opacity-40 grayscale"
                     : "hover:-translate-y-1 active:scale-95"
                 } ${allSelected && !isSelected ? "opacity-60" : ""}`}
-                aria-label={`${card.nameKo} 카드 선택`}
+                aria-label={`${i + 1}번째 카드 선택`}
               >
                 <img
                   src={cardBackUrl}
