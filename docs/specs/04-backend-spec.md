@@ -41,6 +41,8 @@ POST /functions/v1/interpret
 - Ollama URL은 프론트엔드에 노출되지 않음 — 보안 근본 해결
 - Supabase Edge Function 스트리밍 타임아웃: 150초 (AI 생성 5~30초 충분 커버)
 
+> 구현 → 2026-12-14 입력 검사와 남용 방지(`supabase/functions/_shared/guard.ts`, `scripts/local-proxy.mjs`도 같은 파일을 쓴다): 요청은 `{ themeId, cards, mode? }`. 알려진 `themeId`, 서로 다른 카드 3장(`cardId` 0~21, `positionIndex` 0~2 겹침 없음, `isReversed` boolean), `mode`는 `full`(기본) 또는 `summary`만 받고 나머지는 400. 출처는 `ALLOWED_ORIGINS` 목록만 허용(비우면 localhost만, 다른 출처는 403, `Access-Control-Allow-Origin: *` 없음). 상류 Ollama 호출은 `LLM_TIMEOUT_MS`(기본 20000) 뒤 끊고, 출력은 `num_predict`(summary 600, full 1600 토큰)로 자른다. 클라이언트가 끊으면 상류 생성도 멈춘다. IP당 토큰 버킷(10초에 3회꼴, 초과 시 429)은 인스턴스 메모리라 인스턴스마다 따로 센다. 전역 한도는 엣지 규칙이나 공유 저장소가 필요하다(`docs/renewal/2026-12-14/08-infra-costs.md` 6장). 500 응답은 내부 오류 메시지를 내보내지 않는다.
+
 > 기회 차감/광고 검증 로직 제거 — 광고는 클라이언트에서 직접 처리 (AdMob SDK)
 > MVP 사용자 추적: GA4/GTM으로만. DB에 사용자 관련 데이터 없음
 

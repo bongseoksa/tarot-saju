@@ -176,6 +176,7 @@ Sprint 0                Sprint 1                    Sprint 2        Sprint 3
 | 카드 섞기 수정 (2026-12-14) | 카드 선택 화면이 카드를 섞지 않아 같은 자리는 늘 같은 카드였고, 버튼 이름이 카드 이름을 알려 줬다(외부 자문 리뷰에서 발견). 방문마다 한 번 섞고(`shuffled`, Fisher-Yates) 버튼 이름은 'n번째 카드 선택'. 테스트 `ReadingPage.shuffle.test.tsx` 3건. 총 117건 통과 |
 | 정적 문장 품질 수정 (2026-12-14) | QA 감사(`docs/renewal/2026-12-14/11-qa-quality.md`) 결과: 역방향 카드에 정방향 맥락 힌트가 붙던 문제(카드 데이터의 힌트는 정방향 전용)는 역방향이면 힌트를 빼서 해결. 괄호 안 쉼표에서 힌트가 잘리던 문제 수정. 역방향 키워드를 '마음을 두어 보세요'로 권하던 대체 문구를 '조심스럽게 살펴보세요'로. 총 120건 통과 |
 | 카드 이미지 경량화 (2026-12-14) | 카드 23장을 PNG(848x1264, 합계 27.4 MB)에서 WebP(360x537, 품질 82, 합계 586 kB)로 바꿈. `scripts/build-card-images.mjs`(sharp, 루트 devDependency)가 `docs/design/stitch/cards/*.png` 원본에서 `apps/web/src/assets/cards/*.webp`를 다시 만든다. 카드 `<img>`에 `decoding="async"`, 기록 화면 썸네일에 `loading="lazy"`. 테스트 `cardImages.test.ts` 2건(구현 전 실패 확인). Chrome 검증(같은 카드 3장 + 뒷면): 카드 이미지 전송 4,833,469 B → 76,278 B. 총 122건 통과 |
+| `interpret` 입력 검사, 남용 방지 (2026-12-14) | 아키텍처, 백엔드, 인프라 조사(`docs/renewal/2026-12-14/06`, `07`, `08`)가 짚은 구멍. `supabase/functions/_shared/guard.ts`에 순수 함수로: 요청 검사(알려진 테마, 서로 다른 카드 3장 0~21, 위치 0~2, 방향 boolean, 모드 `full`/`summary`), `ALLOWED_ORIGINS` 출처 목록(비우면 localhost만, `*` 제거), 상류 제한 시간 `LLM_TIMEOUT_MS`(기본 20초), 출력 상한 `num_predict`, IP당 토큰 버킷(인스턴스별). Edge Function과 `local-proxy`(포트 `PORT` 지정 가능)가 같은 파일을 쓴다. 500 응답에서 내부 메시지 제거, 클라이언트가 끊으면 상류도 중단. Deno가 없어 Edge Function은 실행 검증 못 함. Chrome 검증: 정상 해석 요청 수락, 15초 대체 동작, 카드 2장과 중복 카드 400. 테스트 `interpretGuard.test.ts` 30건. 총 150건 통과 |
 
 ---
 
