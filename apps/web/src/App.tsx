@@ -5,6 +5,8 @@ import ReadingPage from "@/pages/ReadingPage";
 import ResultPage from "@/pages/ResultPage";
 import HistoryPage from "@/pages/HistoryPage";
 import SharedResultPage from "@/pages/SharedResultPage";
+import TermsPage from "@/pages/legal/TermsPage";
+import PrivacyPage from "@/pages/legal/PrivacyPage";
 
 export default function App() {
   return (
@@ -15,6 +17,8 @@ export default function App() {
         <Route path="result/:resultId" element={<ResultPage />} />
         <Route path="history" element={<HistoryPage />} />
         <Route path="shared/:shareId" element={<SharedResultPage />} />
+        <Route path="terms" element={<TermsPage />} />
+        <Route path="privacy" element={<PrivacyPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
