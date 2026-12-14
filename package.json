@@ -6,6 +6,7 @@
     "test:ai:full": "tsx scripts/ai-test/runner.ts --mode full"
   },
   "devDependencies": {
+    "sharp": "^0.35.6",
     "tsx": "^4.21.0"
   }
 }

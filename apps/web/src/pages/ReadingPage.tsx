@@ -83,6 +83,7 @@ export default function ReadingPage() {
                 {card ? (
                   <img
                     src={getCardImageUrl(card.cardId)}
+                    decoding="async"
                     alt=""
                     className={`h-full w-full object-cover ${card.isReversed ? "rotate-180" : ""}`}
                   />
@@ -119,6 +120,7 @@ export default function ReadingPage() {
               >
                 <img
                   src={cardBackUrl}
+                  decoding="async"
                   alt=""
                   className="h-full w-full object-cover"
                 />

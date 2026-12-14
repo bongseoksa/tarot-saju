@@ -94,6 +94,8 @@ export default function HistoryPage() {
                         >
                           <img
                             src={getCardImageUrl(dc.cardId)}
+                            loading="lazy"
+                            decoding="async"
                             alt=""
                             className={`h-full w-full object-cover ${dc.isReversed ? "rotate-180" : ""}`}
                           />
