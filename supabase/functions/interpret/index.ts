@@ -8,6 +8,8 @@ import {
 import type { SSEEvent } from "../_shared/mod.ts";
 
 const OLLAMA_URL = Deno.env.get("OLLAMA_URL") ?? "http://localhost:11434";
+// One model setting shared with scripts/local-proxy.mjs
+const LLM_MODEL = Deno.env.get("LLM_MODEL") ?? "gemma4:12b";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -40,8 +42,9 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    const promptMode = mode === "summary" ? "summary" : "full";
     const prompt = buildPrompt(
-      { themeId, cards, mode: mode === "summary" ? "summary" : "full" },
+      { themeId, cards, mode: promptMode },
       TAROT_CARDS,
       THREE_CARD_SPREAD,
     );
@@ -50,9 +53,11 @@ Deno.serve(async (req: Request) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "gemma2:2b",
+        model: LLM_MODEL,
         prompt,
         stream: true,
+        // Reasoning models otherwise stream minutes of hidden thinking before any text
+        think: false,
       }),
     });
 
@@ -75,7 +80,7 @@ Deno.serve(async (req: Request) => {
       async pull(controller) {
         const { done, value } = await reader.read();
         if (done) {
-          const guardResult = validateResponse(fullText);
+          const guardResult = validateResponse(fullText, promptMode);
           const parsed = parseResponse(fullText);
 
           const doneEvent: SSEEvent = {

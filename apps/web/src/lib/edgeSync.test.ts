@@ -1,0 +1,57 @@
+// The Edge Function bundles a hand-copied module (supabase/functions/_shared/mod.ts).
+// These tests fail when that copy drifts from packages/shared.
+import { describe, it, expect } from "vitest";
+import {
+  buildPrompt,
+  validateResponse,
+  TAROT_CARDS,
+  THREE_CARD_SPREAD,
+  THEMES,
+} from "@tarot-saju/shared";
+import type { DrawnCard } from "@tarot-saju/shared";
+import * as edge from "../../../../supabase/functions/_shared/mod.ts";
+
+const cards: DrawnCard[] = [
+  { cardId: 0, positionIndex: 0, isReversed: false },
+  { cardId: 13, positionIndex: 1, isReversed: true },
+  { cardId: 21, positionIndex: 2, isReversed: false },
+];
+
+const SUMMARY_TEXT = `### 종합 조언
+지금은 서두르기보다 한 가지에 마음을 모을 때예요. 앞으로 작은 시도가 길을 열어 줄 거예요. 흐름은 천천히 바뀌고 있어요.
+
+### 한줄 요약
+한 가지에 마음을 모아요`;
+
+describe("Edge Function shared module", () => {
+  it.each(["full", "summary"] as const)("builds the same %s prompt as packages/shared", (mode) => {
+    for (const theme of THEMES) {
+      const request = { themeId: theme.id, cards, mode };
+      expect(edge.buildPrompt(request, edge.TAROT_CARDS, edge.THREE_CARD_SPREAD)).toBe(
+        buildPrompt(request, TAROT_CARDS, THREE_CARD_SPREAD),
+      );
+    }
+  });
+
+  it("guards a summary response the same way as packages/shared", () => {
+    expect(edge.validateResponse(SUMMARY_TEXT, "summary")).toEqual(
+      validateResponse(SUMMARY_TEXT, "summary"),
+    );
+  });
+});
+
+describe("validateResponse by mode", () => {
+  it("passes a summary-format response in summary mode", () => {
+    expect(validateResponse(SUMMARY_TEXT, "summary")).toEqual({ pass: true, failures: [] });
+  });
+
+  it("still requires every section in full mode (default)", () => {
+    expect(validateResponse(SUMMARY_TEXT).failures).toContain("missing_section:과거 해석");
+  });
+
+  it("checks forbidden words in summary mode", () => {
+    expect(validateResponse(`${SUMMARY_TEXT} 최악의`, "summary").failures).toContain(
+      "forbidden_word:최악의",
+    );
+  });
+});
