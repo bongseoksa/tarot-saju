@@ -229,3 +229,27 @@ describe("drafts-only prompt", () => {
     expect(prompt).toContain("아래 형식만 출력");
   });
 });
+
+describe("buildPrompt verdict (loop 10)", () => {
+  const decisionCards: DrawnCard[] = [
+    { cardId: 17, positionIndex: 0, isReversed: true },
+    { cardId: 7, positionIndex: 1, isReversed: true },
+    { cardId: 13, positionIndex: 2, isReversed: false },
+  ];
+  it("puts the code-decided verdict as the required first sentence", () => {
+    const prompt = buildPrompt({ themeId: "career-change", cards: decisionCards, mode: "summary" }, TAROT_CARDS, THREE_CARD_SPREAD);
+    expect(prompt).toContain("## 카드가 정한 결론");
+    expect(prompt).toContain("결론: 멈추세요");
+    expect(prompt).toContain("종합 조언의 첫 문장은 반드시 \"멈추세요.\"");
+    expect(prompt).toContain("양쪽을 다 고려하라는 말");
+  });
+  it("names reversed cards as risks to mention", () => {
+    const prompt = buildPrompt({ themeId: "career-change", cards: decisionCards, mode: "summary" }, TAROT_CARDS, THREE_CARD_SPREAD);
+    expect(prompt).toContain("위험으로 이름을 불러 말할 카드: 별, 전차");
+  });
+  it("has no verdict section for daily fortune", () => {
+    const prompt = buildPrompt({ themeId: "daily-today", cards: decisionCards, mode: "summary" }, TAROT_CARDS, THREE_CARD_SPREAD);
+    expect(prompt).not.toContain("## 카드가 정한 결론");
+  });
+});
+

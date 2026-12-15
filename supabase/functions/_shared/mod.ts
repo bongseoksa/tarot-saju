@@ -91,6 +91,8 @@ export interface SSEEvent {
 // ─── Data ────────────────────────────────────────────────────────────
 
 import cardsJson from "./tarot-cards.json" with { type: "json" };
+import { computeVerdict, verdictApplies, VERDICT_LABELS } from "./verdict.ts";
+export { computeVerdict, verdictApplies, VERDICT_LABELS } from "./verdict.ts";
 export const TAROT_CARDS: TarotCard[] = cardsJson as TarotCard[];
 
 export const THREE_CARD_SPREAD: Spread = {
@@ -305,7 +307,8 @@ export function buildPrompt(
     const future = cardBlocks.split("\n\n").pop() ?? "";
     return `당신은 연애 고민이 있는 사용자를 대신해 카카오톡 메시지를 써 주는 도우미입니다. 해석이나 조언은 쓰지 말고 아래 형식만 출력하세요.\n\n## 참고할 카드(분위기만 반영)\n${future}\n\n${buildConcernSection(request.concern)}${draftContext}${DRAFT_FORMAT.trimStart()}`;
   }
-  return `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${request.mode === "summary" ? draftContext + SUMMARY_FORMAT + (isLove ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
+  const verdictSection = request.mode === "summary" ? buildVerdictSection(request, cards) : "";
+  return `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${verdictSection}${request.mode === "summary" ? draftContext + SUMMARY_FORMAT + (isLove ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
 }
 
 export interface ActionOptions {
@@ -424,4 +427,17 @@ export function validateResponse(raw: string, mode: "full" | "summary" | "drafts
     if (raw.includes(word)) failures.push(`forbidden_word:${word}`);
   }
   return { pass: failures.length === 0, failures };
+}
+
+// Loop 10: the verdict comes from the cards (code), not from the model, so the same cards always give the same answer.
+export function buildVerdictSection(request: ReadingRequest, cards: TarotCard[]): string {
+  if (!verdictApplies(request.themeId)) return "";
+  const { verdict, risks } = computeVerdict(request.cards);
+  const label = VERDICT_LABELS[verdict];
+  const riskNames = risks
+    .map((id) => cards.find((c) => c.id === id)?.nameKo)
+    .filter(Boolean)
+    .join(", ");
+  const riskLine = riskNames ? `\n- 위험으로 이름을 불러 말할 카드: ${riskNames}. 이 카드가 무엇을 조심하라는지 종합 조언에서 한 문장으로 짚으세요.` : "";
+  return `## 카드가 정한 결론\n- 결론: ${label}\n- 종합 조언의 첫 문장은 반드시 "${label}."로 시작하고, 이어서 왜 그런지 카드 이름을 들어 설명하세요.\n- 결론을 흐리지 마세요. 양쪽을 다 고려하라는 말, "상황에 따라 다르다"는 말은 쓰지 마세요.${riskLine}\n\n`;
 }

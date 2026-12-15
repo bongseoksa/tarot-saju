@@ -33,3 +33,6 @@ export {
   validateResponse,
 } from "@shared/prompts";
 export type { ParsedResponse, GuardResult } from "@shared/prompts";
+
+export { computeVerdict, verdictApplies, VERDICT_LABELS } from "@shared/verdict";
+export type { Verdict, VerdictResult } from "@shared/verdict";

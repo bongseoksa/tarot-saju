@@ -91,3 +91,20 @@ describe("local proxy previous context", () => {
     expect(proxy).toContain("그대로 인용");
   });
 });
+
+import { computeVerdict as sharedVerdict } from "@tarot-saju/shared";
+
+describe("Edge verdict copy", () => {
+  it("gives the same verdict as packages/shared for every card and direction", () => {
+    for (let a = 0; a < 22; a++) {
+      for (const rev of [false, true]) {
+        const cards: DrawnCard[] = [
+          { cardId: a, positionIndex: 0, isReversed: rev },
+          { cardId: (a + 7) % 22, positionIndex: 1, isReversed: !rev },
+          { cardId: (a + 13) % 22, positionIndex: 2, isReversed: rev },
+        ];
+        expect(edge.computeVerdict(cards)).toEqual(sharedVerdict(cards));
+      }
+    }
+  });
+});

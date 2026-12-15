@@ -1,0 +1,52 @@
+import type { DrawnCard } from "@shared/types";
+
+export type Verdict = "go" | "wait" | "stop";
+
+export const VERDICT_LABELS: Record<Verdict, string> = {
+  go: "해 보세요",
+  wait: "지금은 기다리세요",
+  stop: "멈추세요",
+};
+
+// Leaning of each major arcana card, upright and reversed: +1 pushes forward, -1 holds back.
+const UPRIGHT: Record<number, number> = {
+  0: 1, 1: 1, 2: 0, 3: 1, 4: 0, 5: 0, 6: 1, 7: 1, 8: 1, 9: 0, 10: 1,
+  11: 0, 12: -1, 13: -1, 14: 0, 15: -1, 16: -1, 17: 1, 18: -1, 19: 1, 20: 1, 21: 1,
+};
+// Reversed meanings are mostly blocked energy; 악마, 달 reversed mean release, 탑 reversed is mixed.
+const REVERSED: Record<number, number> = Object.fromEntries(
+  Object.keys(UPRIGHT).map((id) => [Number(id), -1]),
+);
+REVERSED[15] = 1;
+REVERSED[16] = 0;
+REVERSED[18] = 1;
+
+// The future position (index 2) counts double.
+const POSITION_WEIGHT = [1, 1, 2];
+const GO_AT = 0;
+const STOP_AT = -3;
+
+const NO_VERDICT_THEMES = new Set(["daily-today", "daily-week"]);
+
+export function verdictApplies(themeId: string): boolean {
+  return !NO_VERDICT_THEMES.has(themeId);
+}
+
+export interface VerdictResult {
+  verdict: Verdict;
+  score: number;
+  // Card ids drawn reversed and leaning backward; the reading must name them as risks.
+  risks: number[];
+}
+
+export function computeVerdict(cards: DrawnCard[]): VerdictResult {
+  let score = 0;
+  const risks: number[] = [];
+  for (const c of cards) {
+    const lean = (c.isReversed ? REVERSED : UPRIGHT)[c.cardId] ?? 0;
+    score += lean * (POSITION_WEIGHT[c.positionIndex] ?? 1);
+    if (c.isReversed && lean < 0) risks.push(c.cardId);
+  }
+  const verdict: Verdict = score >= GO_AT ? "go" : score <= STOP_AT ? "stop" : "wait";
+  return { verdict, score, risks };
+}
