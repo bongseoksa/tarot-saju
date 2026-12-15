@@ -1,0 +1,545 @@
+{
+  "meta": {
+    "file": "60-room-cards.json",
+    "date": "2026-12-14",
+    "author": "자문 부서(리더) + UX 부서(카피)",
+    "basis": [
+      "58-loop5-brief.md",
+      "57-panel-loop4.md",
+      "56-loop4-E-season.md",
+      "31-legal-safety.md:128-131",
+      "packages/shared/data/tarot-cards.json"
+    ],
+    "scope": "메이저 아르카나 22장, 정방향만",
+    "limits": {
+      "personal2027MaxChars": 40
+    },
+    "banned": [
+      "외모",
+      "몸, 체형, 먹는 양",
+      "돈, 정산, 복권",
+      "연애 여부, 결혼",
+      "가족 형편, 가족 구성",
+      "성적, 합격",
+      "직업, 이직, 승진",
+      "술",
+      "도박"
+    ]
+  },
+  "themes": {
+    "start": {
+      "label": "출발",
+      "ids": [
+        0,
+        1,
+        4,
+        7,
+        15,
+        17,
+        19
+      ]
+    },
+    "people": {
+      "label": "사람, 마음",
+      "ids": [
+        3,
+        5,
+        6,
+        8,
+        20
+      ]
+    },
+    "reflect": {
+      "label": "생각, 쉼",
+      "ids": [
+        2,
+        9,
+        11,
+        12,
+        14,
+        18
+      ]
+    },
+    "change": {
+      "label": "변화",
+      "ids": [
+        10,
+        13,
+        16,
+        21
+      ]
+    }
+  },
+  "cards": [
+    {
+      "id": 0,
+      "name": "The Fool",
+      "nameKo": "광대",
+      "roomDisplayName": "광대",
+      "theme": "start",
+      "upright": true,
+      "personal2027": "생각만 하던 거 하나, 2027엔 그냥 해 보는 해",
+      "personalLength": 28,
+      "roomTitle": "올해 제일 먼저 '일단 해 보자' 외칠 사람",
+      "seollal": "올해 우리 집에서 새로운 걸 제일 먼저 해 볼 사람"
+    },
+    {
+      "id": 1,
+      "name": "The Magician",
+      "nameKo": "마법사",
+      "roomDisplayName": "마법사",
+      "theme": "start",
+      "upright": true,
+      "personal2027": "손에 있는 걸로 뚝딱 만들어 내는 해, 재주가 빛나요",
+      "personalLength": 29,
+      "roomTitle": "올해 이 방의 '이거 내가 해 볼게' 담당",
+      "seollal": "올해 우리 집 깜짝 아이디어 담당"
+    },
+    {
+      "id": 2,
+      "name": "The High Priestess",
+      "nameKo": "여사제",
+      "roomDisplayName": "여사제",
+      "theme": "reflect",
+      "upright": true,
+      "personal2027": "말 안 해도 먼저 알아채는 해, 촉을 믿어도 좋아요",
+      "personalLength": 28,
+      "roomTitle": "올해 이 방에서 눈치 제일 빠를 사람",
+      "seollal": "올해 말 안 해도 마음 먼저 알아줄 사람"
+    },
+    {
+      "id": 3,
+      "name": "The Empress",
+      "nameKo": "여황제",
+      "roomDisplayName": "여황제",
+      "theme": "people",
+      "upright": true,
+      "personal2027": "곁에 있는 사람 챙기고, 나도 듬뿍 챙겨지는 해",
+      "personalLength": 26,
+      "roomTitle": "올해 이 방 간식 제일 먼저 꺼낼 사람",
+      "seollal": "올해 '밥은 먹었어?' 제일 많이 물어볼 사람"
+    },
+    {
+      "id": 4,
+      "name": "The Emperor",
+      "nameKo": "황제",
+      "roomDisplayName": "황제",
+      "theme": "start",
+      "upright": true,
+      "personal2027": "계획표대로 착착, 내 자리를 단단히 다지는 해",
+      "personalLength": 25,
+      "roomTitle": "올해 이 방 모임 날짜 제일 먼저 잡을 사람",
+      "seollal": "올해 가족 모임 날짜 제일 먼저 잡을 사람"
+    },
+    {
+      "id": 5,
+      "name": "The Hierophant",
+      "nameKo": "교황",
+      "roomDisplayName": "교황",
+      "theme": "people",
+      "upright": true,
+      "personal2027": "좋은 조언을 주고받는 해, 배운 걸 나누게 돼요",
+      "personalLength": 26,
+      "roomTitle": "올해 이 방 고민 상담소 소장",
+      "seollal": "올해 우리 집 덕담 제일 길게 해 줄 사람"
+    },
+    {
+      "id": 6,
+      "name": "The Lovers",
+      "nameKo": "연인",
+      "roomDisplayName": "연인",
+      "theme": "people",
+      "upright": true,
+      "personal2027": "마음 맞는 사람과 손발이 척척 맞는 해",
+      "personalLength": 21,
+      "roomTitle": "올해 이 방에서 맞장구 제일 잘 칠 사람",
+      "seollal": "올해 가족 단톡방에 하트 제일 많이 누를 사람"
+    },
+    {
+      "id": 7,
+      "name": "The Chariot",
+      "nameKo": "전차",
+      "roomDisplayName": "전차",
+      "theme": "start",
+      "upright": true,
+      "personal2027": "정한 건 밀고 나가는 해, 속도가 붙어요",
+      "personalLength": 22,
+      "roomTitle": "올해 계획 세우자마자 바로 출발할 사람",
+      "seollal": "올해 우리 집에 제일 먼저 도착할 사람"
+    },
+    {
+      "id": 8,
+      "name": "Strength",
+      "nameKo": "힘",
+      "roomDisplayName": "힘",
+      "theme": "people",
+      "upright": true,
+      "personal2027": "서두르지 않고 끝까지 가는 해, 다정한 게 센 거예요",
+      "personalLength": 29,
+      "roomTitle": "올해 이 방 분위기 부드럽게 만들 사람",
+      "seollal": "올해 '괜찮아' 제일 많이 말해 줄 사람"
+    },
+    {
+      "id": 9,
+      "name": "The Hermit",
+      "nameKo": "은둔자",
+      "roomDisplayName": "은둔자",
+      "theme": "reflect",
+      "upright": true,
+      "personal2027": "나만의 시간에서 좋은 답을 찾아내는 해",
+      "personalLength": 21,
+      "roomTitle": "올해 이 방에 숨은 명소 하나 알려 줄 사람",
+      "seollal": "올해 조용히 제일 깊은 이야기 해 줄 사람"
+    },
+    {
+      "id": 10,
+      "name": "Wheel of Fortune",
+      "nameKo": "운명의 수레바퀴",
+      "roomDisplayName": "운명의 수레바퀴",
+      "theme": "change",
+      "upright": true,
+      "personal2027": "흐름이 내 편으로 도는 해, 타이밍이 잘 맞아요",
+      "personalLength": 26,
+      "roomTitle": "올해 '마침 잘됐다' 제일 많이 말할 사람",
+      "seollal": "올해 윷놀이에서 극적으로 역전할 사람"
+    },
+    {
+      "id": 11,
+      "name": "Justice",
+      "nameKo": "정의",
+      "roomDisplayName": "정의",
+      "theme": "reflect",
+      "upright": true,
+      "personal2027": "깔끔하게 정리되고 마음이 개운해지는 해",
+      "personalLength": 21,
+      "roomTitle": "올해 이 방 '공평하게 가위바위보' 담당",
+      "seollal": "올해 윷놀이 규칙 깔끔하게 정리해 줄 사람"
+    },
+    {
+      "id": 12,
+      "name": "The Hanged Man",
+      "nameKo": "매달린 사람",
+      "roomDisplayName": "매달린 사람",
+      "theme": "reflect",
+      "upright": true,
+      "personal2027": "잠깐 멈춰 보니 새 길이 보이는 해",
+      "personalLength": 19,
+      "roomTitle": "올해 '잠깐, 다르게 해 보자' 외칠 사람",
+      "seollal": "올해 거꾸로 생각해서 좋은 아이디어 낼 사람"
+    },
+    {
+      "id": 13,
+      "name": "Death",
+      "nameKo": "죽음",
+      "roomDisplayName": "죽음(끝과 새 시작)",
+      "theme": "change",
+      "upright": true,
+      "personal2027": "묵은 건 보내고 새 판을 짜는 해, 정리가 곧 시작",
+      "personalLength": 28,
+      "roomTitle": "올해 이 방 '새로고침' 버튼 담당",
+      "seollal": "올해 우리 집 새해 첫 '새로 시작' 선언할 사람"
+    },
+    {
+      "id": 14,
+      "name": "Temperance",
+      "nameKo": "절제",
+      "roomDisplayName": "절제",
+      "theme": "reflect",
+      "upright": true,
+      "personal2027": "적당히, 꾸준히, 딱 좋은 균형을 찾는 해",
+      "personalLength": 23,
+      "roomTitle": "올해 이 방 온도 조절 담당",
+      "seollal": "올해 TV 채널 평화롭게 정해 줄 사람"
+    },
+    {
+      "id": 15,
+      "name": "The Devil",
+      "nameKo": "악마",
+      "roomDisplayName": "악마(푹 빠지는 즐거움)",
+      "theme": "start",
+      "upright": true,
+      "personal2027": "좋아하는 거에 푹 빠지는 해, 덕질이 힘이 돼요",
+      "personalLength": 26,
+      "roomTitle": "올해 새로운 덕질 제일 먼저 시작할 사람",
+      "seollal": "올해 '한 판만 더' 제일 많이 외칠 사람"
+    },
+    {
+      "id": 16,
+      "name": "The Tower",
+      "nameKo": "탑",
+      "roomDisplayName": "탑(시원한 반전)",
+      "theme": "change",
+      "upright": true,
+      "personal2027": "익숙한 틀이 시원하게 깨지는 해, 숨통이 트여요",
+      "personalLength": 26,
+      "roomTitle": "올해 이 방 분위기 반전 담당",
+      "seollal": "올해 가족 놀이에서 대반전 일으킬 사람"
+    },
+    {
+      "id": 17,
+      "name": "The Star",
+      "nameKo": "별",
+      "roomDisplayName": "별",
+      "theme": "start",
+      "upright": true,
+      "personal2027": "작게 바라던 게 하나씩 반짝 켜지는 해",
+      "personalLength": 21,
+      "roomTitle": "올해 버킷리스트 첫 줄 제일 먼저 이룰 사람",
+      "seollal": "올해 우리 집 새해 소원 제일 먼저 이룰 사람"
+    },
+    {
+      "id": 18,
+      "name": "The Moon",
+      "nameKo": "달",
+      "roomDisplayName": "달",
+      "theme": "reflect",
+      "upright": true,
+      "personal2027": "상상이 많아지는 해, 좋은 아이디어는 밤에 와요",
+      "personalLength": 26,
+      "roomTitle": "올해 이 방에서 제일 기발한 꿈 얘기할 사람",
+      "seollal": "올해 설날 꿈 이야기로 가족 웃길 사람"
+    },
+    {
+      "id": 19,
+      "name": "The Sun",
+      "nameKo": "태양",
+      "roomDisplayName": "태양",
+      "theme": "start",
+      "upright": true,
+      "personal2027": "웃을 일이 자주 생기는 해, 사진마다 햇빛이 들어요",
+      "personalLength": 28,
+      "roomTitle": "올해 이 방에서 제일 많이 웃을 사람",
+      "seollal": "올해 우리 집 웃음 담당"
+    },
+    {
+      "id": 20,
+      "name": "Judgement",
+      "nameKo": "심판",
+      "roomDisplayName": "심판",
+      "theme": "people",
+      "upright": true,
+      "personal2027": "미뤄 둔 연락에 반가운 답이 오는 해",
+      "personalLength": 20,
+      "roomTitle": "올해 '우리 그때 기억나?' 제일 먼저 꺼낼 사람",
+      "seollal": "올해 오래 못 본 친척에게 먼저 안부 전할 사람"
+    },
+    {
+      "id": 21,
+      "name": "The World",
+      "nameKo": "세계",
+      "roomDisplayName": "세계",
+      "theme": "change",
+      "upright": true,
+      "personal2027": "하나를 끝까지 해내고 한 바퀴 크게 도는 해",
+      "personalLength": 24,
+      "roomTitle": "올해 시작한 거 끝까지 완주할 사람",
+      "seollal": "올해 우리 집 한 해를 멋지게 마무리할 사람"
+    }
+  ],
+  "combinedTemplates": [
+    {
+      "id": "T1_start",
+      "when": "한 테마가 방 인원의 절반 이상(최소 3명 방, 2장 이상): start",
+      "title": "{roomName} 2027: 출발 신호가 켜진 방",
+      "body": "{n}명 중 {k}명이 출발 카드를 뽑았어요({cardList}). 올해 이 방에서 '일단 해 보자'가 제일 많이 들릴 거예요. 첫 번째 '해 보자'는 누가 먼저?",
+      "seollal": "우리 가족 2027: {n}명 중 {k}명이 출발 카드. 올해는 '같이 해 보자'가 많은 집이에요."
+    },
+    {
+      "id": "T2_people",
+      "when": "people 테마가 절반 이상",
+      "title": "{roomName} 2027: 서로 챙기는 방",
+      "body": "{n}명 중 {k}명이 사람 카드를 뽑았어요({cardList}). 올해 이 방은 맞장구와 안부가 끊기지 않을 방이에요. 오늘 먼저 '잘 지내?' 한 줄 어때요?",
+      "seollal": "우리 가족 2027: {k}장이 마음 카드. 올해 가족 단톡방이 제일 따뜻할 집이에요."
+    },
+    {
+      "id": "T3_reflect",
+      "when": "reflect 테마가 절반 이상",
+      "title": "{roomName} 2027: 천천히 깊어지는 방",
+      "body": "{n}명 중 {k}명이 생각 카드를 뽑았어요({cardList}). 서두르지 않아도 좋은 답을 찾는 방이에요. 올해 이 방의 명언은 아마 조용한 사람한테서 나올걸요.",
+      "seollal": "우리 가족 2027: 차분한 카드가 {k}장. 올해는 이야기가 깊어지는 집이에요."
+    },
+    {
+      "id": "T4_change",
+      "when": "change 테마가 절반 이상",
+      "title": "{roomName} 2027: 판이 새로 짜이는 방",
+      "body": "{n}명 중 {k}명이 변화 카드를 뽑았어요({cardList}). 올해 이 방은 '어? 이렇게 됐네' 하는 반전이 재밌는 방이에요. 바뀌는 쪽에 같이 타 봐요.",
+      "seollal": "우리 가족 2027: 새 판 카드가 {k}장. 올해는 새로운 걸 같이 해 보는 집이에요."
+    },
+    {
+      "id": "T5_same",
+      "when": "테마 과반이 없고, 같은 카드가 2장 이상 나옴(가장 많이 겹친 카드 1장 사용)",
+      "title": "{roomName} 2027: {dupCard}가 {dupCount}번 나온 방",
+      "body": "'{dupRoomTitle}' 자리가 {dupCount}명 공동 1위예요. 올해 이 방은 겹친 사람끼리 짝꿍 확정. 나머지 {rest}명은 각자 자기 자리에서 빛나요.",
+      "seollal": "우리 가족 2027: {dupCard}가 {dupCount}번. 올해는 닮은 사람끼리 손잡고 가는 집이에요."
+    },
+    {
+      "id": "T6_alldiff",
+      "when": "테마 과반도 없고 겹친 카드도 없음(기본값, 1~2명 방 포함)",
+      "title": "{roomName} 2027: {n}명, {n}장, 하나도 안 겹친 방",
+      "body": "다 다른 카드인데 한 방에 모였어요. 올해 이 방은 각자 다른 쪽으로 가서 이야깃거리를 잔뜩 들고 오는 방이에요. 다음 모임에서 풀어 놓기로 해요.",
+      "seollal": "우리 가족 2027: 모두 다른 카드. 올해는 서로 다른 소식을 나누는 재미가 있는 집이에요."
+    }
+  ],
+  "rules": {
+    "selection": "T1~T4(과반 테마, 동률이면 start>people>reflect>change) > T5(겹침) > T6(기본값). 모든 방이 정확히 하나에 걸린다.",
+    "placeholders": {
+      "roomName": "방장이 정한 방 이름, 비면 '우리 방'",
+      "n": "카드 고른 사람 수",
+      "k": "과반 테마 카드 수",
+      "cardList": "과반 테마 카드의 roomDisplayName, 최대 3개 뒤에 '외'",
+      "dupCard": "가장 많이 겹친 카드 roomDisplayName",
+      "dupCount": "그 카드 수",
+      "dupRoomTitle": "그 카드의 roomTitle에서 '올해 ' 뺀 것",
+      "rest": "n - dupCount"
+    },
+    "display": [
+      "방 화면에서는 nameKo 대신 roomDisplayName을 쓴다(죽음, 악마, 탑에 괄호 부제)",
+      "roomTitle은 누가 그 카드를 뽑았는지와 함께 보이므로 '지목'이 된다. 모든 문장은 칭찬 또는 중립 행동만",
+      "같은 카드가 겹치면 roomTitle 앞에 '공동' 표시",
+      "설 가족 방에서는 roomTitle 대신 seollal을 쓴다"
+    ]
+  },
+  "redteam": {
+    "rewritten": [
+      {
+        "id": 6,
+        "field": "roomTitle",
+        "before": "올해 제일 먼저 연애할 사람",
+        "after": "올해 이 방에서 맞장구 제일 잘 칠 사람",
+        "risk": "연애 여부(관계 상태) 지목. 반 단톡방에서 놀림감, 회사에서는 사생활 침해"
+      },
+      {
+        "id": 6,
+        "field": "seollal",
+        "before": "올해 국수 먹여 줄 사람",
+        "after": "올해 가족 단톡방에 하트 제일 많이 누를 사람",
+        "risk": "설 결혼 압박 그 자체. 명절 잔소리 1위 주제"
+      },
+      {
+        "id": 3,
+        "field": "seollal",
+        "before": "올해 우리 집 밥상 제일 풍성하게 만들 사람",
+        "after": "올해 '밥은 먹었어?' 제일 많이 물어볼 사람",
+        "risk": "명절 음식 노동을 한 사람(주로 여성)에게 배정"
+      },
+      {
+        "id": 9,
+        "field": "roomTitle",
+        "before": "올해 단톡방 읽씹 1위 할 사람",
+        "after": "올해 이 방에 숨은 명소 하나 알려 줄 사람",
+        "risk": "조용한 사람을 공개 지목, 반 단톡방 따돌림 단서"
+      },
+      {
+        "id": 9,
+        "field": "personal2027",
+        "before": "나만의 시간이 쌓이는 해, 혼자도 충분해요",
+        "after": "나만의 시간에서 좋은 답을 찾아내는 해",
+        "risk": "'혼자도 충분' = 솔로 놀림으로 읽힘"
+      },
+      {
+        "id": 11,
+        "field": "roomTitle",
+        "before": "올해 이 방 정산 담당",
+        "after": "올해 이 방 '공평하게 가위바위보' 담당",
+        "risk": "돈. 회사 송년회에서 막내 지목, 정산 압박"
+      },
+      {
+        "id": 14,
+        "field": "roomTitle",
+        "before": "올해 '딱 한 잔만'을 진짜 지킬 사람",
+        "after": "올해 이 방 온도 조절 담당",
+        "risk": "술. 미성년 반 단톡방, 술 못 마시는 사람, 회사 음주 문화"
+      },
+      {
+        "id": 15,
+        "field": "roomTitle",
+        "before": "올해 야식 제일 많이 먹을 사람",
+        "after": "올해 새로운 덕질 제일 먼저 시작할 사람",
+        "risk": "먹는 양 = 체형 놀림"
+      },
+      {
+        "id": 15,
+        "field": "seollal",
+        "before": "올해 우리 집 고스톱 왕",
+        "after": "올해 '한 판만 더' 제일 많이 외칠 사람",
+        "risk": "도박, 판돈. 가족 갈등 소재"
+      },
+      {
+        "id": 16,
+        "field": "roomTitle",
+        "before": "올해 이 방에 깜짝 소식 제일 먼저 들고 올 사람",
+        "after": "올해 이 방 분위기 반전 담당",
+        "risk": "'소식' = 결혼, 임신, 이직, 합격 추측을 부름"
+      },
+      {
+        "id": 20,
+        "field": "roomTitle",
+        "before": "올해 이 방 옛날 사진 제일 먼저 꺼낼 사람",
+        "after": "올해 '우리 그때 기억나?' 제일 먼저 꺼낼 사람",
+        "risk": "흑역사 사진 = 외모 놀림"
+      },
+      {
+        "id": 21,
+        "field": "seollal",
+        "before": "올해 가족 사진 다 모아 완성할 사람",
+        "after": "올해 우리 집 한 해를 멋지게 마무리할 사람",
+        "risk": "'다 모아'는 떠난 가족, 이혼, 사별, 못 오는 가족을 건드림"
+      },
+      {
+        "id": 8,
+        "field": "seollal",
+        "before": "올해 집안 싸움 말려 줄 사람",
+        "after": "올해 '괜찮아' 제일 많이 말해 줄 사람",
+        "risk": "가족 갈등을 전제, 특정인을 문제로 지목"
+      },
+      {
+        "id": 4,
+        "field": "seollal",
+        "before": "올해 가족 여행 날짜 정해 줄 사람",
+        "after": "올해 가족 모임 날짜 제일 먼저 잡을 사람",
+        "risk": "여행은 돈, 형편 차이"
+      },
+      {
+        "id": 10,
+        "field": "roomTitle",
+        "before": "올해 이 방 로또 1등 할 사람",
+        "after": "올해 '마침 잘됐다' 제일 많이 말할 사람",
+        "risk": "돈, 복권(31 F 범주 '큰돈 단정' 금지)"
+      },
+      {
+        "id": 17,
+        "field": "roomTitle",
+        "before": "올해 소원 목록 제일 먼저 지울 사람",
+        "after": "올해 버킷리스트 첫 줄 제일 먼저 이룰 사람",
+        "risk": "'지운다'가 포기로 읽힘, 문장 모호"
+      },
+      {
+        "id": 13,
+        "field": "display",
+        "before": "죽음",
+        "after": "죽음(끝과 새 시작)",
+        "risk": "단톡방에 'OO: 죽음'이 찍히면 사별, 투병 중인 사람에게 아픔. 이름 자체를 부제로 완화"
+      },
+      {
+        "id": 15,
+        "field": "display",
+        "before": "악마",
+        "after": "악마(푹 빠지는 즐거움)",
+        "risk": "'OO = 악마' 별명화"
+      },
+      {
+        "id": 16,
+        "field": "display",
+        "before": "탑",
+        "after": "탑(시원한 반전)",
+        "risk": "카드를 아는 사람에겐 '붕괴' 카드. 앞날 단정 금지(31 C3)"
+      }
+    ],
+    "residualRisks": [
+      "5번 '덕담 제일 길게'는 어른을 살짝 놀리는 말이다. 애정 표현으로 남겼고, 가족 반응이 나쁘면 '올해 덕담 제일 따뜻하게 해 줄 사람'으로 바꾼다",
+      "7번 설 '제일 먼저 도착할 사람'은 못 오는 가족이 있는 집에서 아플 수 있다. 1월 가족 방 시험에서 반응을 본다",
+      "10번, 11번 설 문장은 윷놀이를 전제한다. 윷놀이를 안 하는 집은 그냥 웃고 넘길 수준으로 판단",
+      "18번 설 '설날 꿈'은 꿈 해몽(태몽 등)으로 번지면 임신 추측이 된다. 결과 화면에 해몽을 붙이지 않는다"
+    ]
+  }
+}
