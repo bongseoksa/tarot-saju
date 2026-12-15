@@ -259,3 +259,17 @@ describe("validateReadingRequest context chips (loop 15)", () => {
   });
 });
 
+describe("validateReadingRequest chip detail (loop 16)", () => {
+  const known = { themeIds: ["career-change"], cardIds: [0, 1, 2] };
+  const base = { themeId: "career-change", cards: [0, 1, 2].map((cardId, positionIndex) => ({ cardId, positionIndex, isReversed: false })), mode: "summary" };
+  it("accepts a short detail with a situation chip", () => {
+    const r = validateReadingRequest({ ...base, context: { situation: "제안을 받았어요", detail: " 연봉 15%, 스타트업 " } }, known);
+    expect(r.ok && r.value.context).toEqual({ situation: "제안을 받았어요", detail: "연봉 15%, 스타트업" });
+  });
+  it("rejects a detail without a situation, too long, or with contact info", () => {
+    expect(validateReadingRequest({ ...base, context: { detail: "연봉 15%" } }, known).ok).toBe(false);
+    expect(validateReadingRequest({ ...base, context: { situation: "제안을 받았어요", detail: "가".repeat(41) } }, known).ok).toBe(false);
+    expect(validateReadingRequest({ ...base, context: { situation: "제안을 받았어요", detail: "010-1234-5678" } }, known).ok).toBe(false);
+  });
+});
+

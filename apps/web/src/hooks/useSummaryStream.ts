@@ -35,7 +35,7 @@ export interface UseSummaryStreamParams {
   lastMessage?: string;
   // Loop 11: day master and today's ten god only (never the birth date).
   saju?: { dayMaster: string; todayTenGod: string };
-  context?: { situation?: string; want?: string };
+  context?: { situation?: string; want?: string; detail?: string };
 }
 
 const DEFAULT_TIMEOUT_MS = 15_000;

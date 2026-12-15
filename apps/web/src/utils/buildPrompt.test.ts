@@ -322,3 +322,10 @@ describe("buildPrompt context chips (loop 15)", () => {
   });
 });
 
+describe("buildPrompt chip detail (loop 16)", () => {
+  it("adds the user's detail under the situation", () => {
+    const p = buildPrompt({ themeId: "career-change", cards: sampleCards, mode: "summary", context: { situation: "제안을 받았어요", detail: "연봉 15%, 스타트업" } }, TAROT_CARDS, THREE_CARD_SPREAD);
+    expect(p).toContain("- 지금 상황: 제안을 받았어요 (연봉 15%, 스타트업)");
+  });
+});
+

@@ -14,8 +14,8 @@ interface ReadingState {
   lastMessage: string;
   setLastMessage: (lastMessage: string) => void;
   // Loop 15: one-tap context chips (fixed texts).
-  context: { situation?: string; want?: string };
-  setContext: (context: { situation?: string; want?: string }) => void;
+  context: { situation?: string; want?: string; detail?: string };
+  setContext: (context: { situation?: string; want?: string; detail?: string }) => void;
   setTheme: (themeId: string) => void;
   addCard: (card: DrawnCard) => void;
   removeLastCard: () => void;

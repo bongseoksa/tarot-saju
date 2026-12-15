@@ -55,7 +55,7 @@ export interface ReadingRequest {
   // Loop 11: only the day master and today's ten god; never the birth date.
   saju?: SajuContext;
   // Loop 15: fixed chip texts only.
-  context?: { situation?: string; want?: string };
+  context?: { situation?: string; want?: string; detail?: string };
   previous?: PreviousCheckin;
   concern?: string;
 }

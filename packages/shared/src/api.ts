@@ -9,7 +9,7 @@ export interface InterpretRequest {
   lastMessage?: string;
   saju?: { dayMaster: string; todayTenGod: string };
   // Loop 15: fixed chip texts only.
-  context?: { situation?: string; want?: string };
+  context?: { situation?: string; want?: string; detail?: string };
   previous?: PreviousCheckin;
   concern?: string;
 }

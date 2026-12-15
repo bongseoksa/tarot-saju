@@ -425,7 +425,7 @@ function toDecisionPrompt(prompt, concern) {
 function buildContextSection(context) {
   if (!context || (!context.situation && !context.want)) return "";
   const lines = [
-    context.situation ? `- 지금 상황: ${context.situation}` : "",
+    context.situation ? `- 지금 상황: ${context.situation}${context.detail ? ` (${context.detail})` : ""}` : "",
     context.want ? `- 바라는 결과: ${context.want}` : "",
   ].filter(Boolean);
   return `## 고민 맥락\n${lines.join("\n")}\n- 종합 조언에서 근거 카드를 이 상황 속 사람이나 일에 붙여 말하세요(예: "이 카드는 지금 받은 제안의 조건을 뜻해요"). "지금 할 행동"의 행동에는 누구에게, 언제를 넣으세요.\n\n`;
