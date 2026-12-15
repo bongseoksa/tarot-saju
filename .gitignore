@@ -3,16 +3,33 @@ node_modules/
 
 # build
 dist/
+coverage/
+.turbo/
 *.tsbuildinfo
 
 # env
 .env
-.env*.local
+.env.*
+!.env.example
 
 # misc
 .DS_Store
+*.log
+
+# keys and signing files
 *.pem
-npm-debug.log*
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+
+# supabase CLI local state
+supabase/.temp/
+supabase/.branches/
+
+# graphify output (generated, contains local paths)
+graphify-out/
 
 # vercel
 .vercel
