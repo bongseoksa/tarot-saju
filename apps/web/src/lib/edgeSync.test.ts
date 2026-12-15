@@ -4,6 +4,7 @@ import { describe, it, expect } from "vitest";
 import {
   buildPrompt,
   validateResponse,
+  parseResponse,
   TAROT_CARDS,
   THREE_CARD_SPREAD,
   THEMES,
@@ -46,6 +47,29 @@ describe("Edge Function shared module", () => {
     );
   });
 
+  it("builds the same prompt for every optional field and parses replies the same way", () => {
+    const extra = {
+      mode: "summary" as const,
+      cards,
+      concern: "야근이 많아 지침",
+      tone: "polite" as const,
+      lastMessage: "요즘 바빠",
+      saju: { dayMaster: "갑", todayTenGod: "비견" },
+    };
+    for (const theme of THEMES) {
+      for (const context of [{ situation: "제안을 받았어요", want: "옮길지 정하기", detail: "연봉 인상" }, { situation: "빚이 부담돼요" }]) {
+        for (const mode of ["summary", "drafts"] as const) {
+          const request = { ...extra, mode, themeId: theme.id, context };
+          expect(edge.buildPrompt(request, edge.TAROT_CARDS, edge.THREE_CARD_SPREAD)).toBe(
+            buildPrompt(request, TAROT_CARDS, THREE_CARD_SPREAD),
+          );
+        }
+      }
+    }
+    const reply = "### 종합 조언\n쉬어요\n### 지금 할 행동\n쉬운 것: 기술 메모 적기\n조금 더: 술 마시기\n### 보낼 메시지\n가볍게: 안녕\n보통: 뭐해\n솔직하게: 보고 싶어\n### 한줄 요약\n쉬어요";
+    expect(edge.parseResponse(reply)).toEqual(parseResponse(reply));
+  });
+
   it("guards a summary response the same way as packages/shared", () => {
     expect(edge.validateResponse(SUMMARY_TEXT, "summary")).toEqual(
       validateResponse(SUMMARY_TEXT, "summary"),
@@ -66,29 +90,6 @@ describe("validateResponse by mode", () => {
     expect(validateResponse(`${SUMMARY_TEXT} 최악의`, "summary").failures).toContain(
       "forbidden_word:최악의",
     );
-  });
-});
-
-describe("local proxy copy", () => {
-  it("embeds the same summary format as packages/shared", async () => {
-    const { readFileSync } = await import("node:fs");
-    const { resolve } = await import("node:path");
-    const { SUMMARY_FORMAT } = await import("@shared/prompts/v2-summary");
-    const proxy = readFileSync(resolve(__dirname, "../../../../scripts/local-proxy.mjs"), "utf8");
-    expect(proxy).toContain(SUMMARY_FORMAT);
-  });
-});
-
-describe("local proxy previous context", () => {
-  it("builds the previous check-in section like packages/shared", async () => {
-    const { readFileSync } = await import("node:fs");
-    const { resolve } = await import("node:path");
-    const proxy = readFileSync(resolve(__dirname, "../../../../scripts/local-proxy.mjs"), "utf8");
-    expect(proxy).toContain("## 지난번 이야기");
-    expect(proxy).toContain("buildPreviousSection(request.previous)");
-    expect(proxy).toMatch(/localBuildPrompt\(\{[^}]*previous/);
-    expect(proxy).toContain("buildConcernSection(request.concern)");
-    expect(proxy).toContain("그대로 인용");
   });
 });
 

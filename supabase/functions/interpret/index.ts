@@ -1,12 +1,11 @@
 import {
   buildPrompt,
-  validateResponse,
-  parseResponse,
   TAROT_CARDS,
   THREE_CARD_SPREAD,
   THEMES,
 } from "../_shared/mod.ts";
 import type { SSEEvent } from "../_shared/mod.ts";
+import { readingEvents } from "../_shared/readingStream.ts";
 import {
   validateReadingRequest,
   parseAllowedOrigins,
@@ -96,53 +95,21 @@ Deno.serve(async (req: Request) => {
     }
 
     const encoder = new TextEncoder();
-    const reader = upstream.response.body.getReader();
-    const decoder = new TextDecoder();
-    let fullText = "";
-    const send = (controller: ReadableStreamDefaultController, event: SSEEvent) =>
-      controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+    const events = readingEvents(upstream.response.body, promptMode, checked.value.previous?.action);
 
     const stream = new ReadableStream({
       async pull(controller) {
-        let chunk: ReadableStreamReadResult<Uint8Array>;
+        let event: SSEEvent | undefined;
         try {
-          chunk = await reader.read();
+          event = (await events.next()).value ?? undefined;
         } catch {
           // Upstream timed out or dropped mid-stream; the client falls back to static text
-          upstream.clear();
-          send(controller, { type: "error", data: "AI service timeout" });
-          controller.close();
-          return;
+          event = { type: "error", data: "AI service timeout" };
         }
-        const { done, value } = chunk;
-        if (done) {
-          upstream.clear();
-          const guardResult = validateResponse(fullText, promptMode);
-          const parsed = parseResponse(fullText, { previousAction: checked.value.previous?.action });
-          send(controller, { type: "done", data: JSON.stringify(parsed) });
-
-          if (!guardResult.pass) {
-            send(controller, {
-              type: "error",
-              data: `Guard failures: ${guardResult.failures.join(", ")}`,
-            });
-          }
-
+        if (event) controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+        if (event?.type !== "chunk") {
+          upstream.abort();
           controller.close();
-          return;
-        }
-
-        const text = decoder.decode(value, { stream: true });
-        for (const line of text.split("\n").filter(Boolean)) {
-          try {
-            const parsedLine = JSON.parse(line);
-            if (parsedLine.response) {
-              fullText += parsedLine.response;
-              send(controller, { type: "chunk", data: parsedLine.response });
-            }
-          } catch {
-            // skip malformed Ollama lines
-          }
         }
       },
       cancel() {

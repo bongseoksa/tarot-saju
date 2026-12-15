@@ -18,6 +18,18 @@ export interface SajuResult {
 
 export const SAJU_METHOD_NOTE = "양력 입력, 자정에 날이 바뀌는 방식, 진태양시 보정 없음, 절입 시각은 분 단위 천문 계산";
 
+/** Why this birth date cannot be used, or null when it is fine. */
+export function birthDateError(birth: Pick<BirthInput, "year" | "month" | "day">, now: Date = new Date()): string | null {
+  const key = (y: number, m: number, d: number) => y * 10000 + m * 100 + d;
+  const born = key(birth.year, birth.month, birth.day);
+  const today = key(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  // Far-off years make the calendar library throw, and a saved one would break the home screen on every visit.
+  if (birth.year < 1900) return "1900년 이후 날짜를 넣어 주세요";
+  if (born > today) return "오늘 이후 날짜는 넣을 수 없어요";
+  if (today - born < 140000) return "만 14세 미만은 생년월일을 넣을 수 없어요";
+  return null;
+}
+
 export function computeSaju(birth: BirthInput): SajuResult {
   const known = birth.hour !== null;
   const r = calculateFourPillars({

@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { THEMES } from "@tarot-saju/shared";
 import { CATEGORIES, getCategoryMeta } from "@/data/categories";
 import type { CategoryId } from "@/data/categories";
-import mascotIdle from "@/assets/mascot/mascot-idle.png";
+import mascotIdle from "@/assets/mascot/mascot-idle.webp";
 import { DISCLOSURE } from "@/lib/disclosure";
+import { track } from "@/lib/analytics";
 import { HAS_AD_CONTENT } from "@/lib/adPolicy";
 import { useHistoryStore } from "@/stores/useHistoryStore";
 import { BirthCard } from "@/components/BirthCard";
@@ -18,6 +19,10 @@ const QUICK_ICONS: Record<string, string> = {
 export default function HomePage() {
   const [activeCategory, setActiveCategory] = useState<CategoryId | null>(null);
   const pendingCheckin = useHistoryStore((s) => s.getPendingCheckin());
+
+  useEffect(() => {
+    track("home_view");
+  }, []);
 
   const filteredThemes = activeCategory
     ? THEMES.filter((t) => t.category === activeCategory)

@@ -269,4 +269,11 @@ describe("sseClient", () => {
       }),
     );
   });
+
+  it("calls onError when the stream ends without a done event", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response('data: {"type":"chunk","data":"반쪽"}\n\n'));
+    const onError = vi.fn();
+    await requestInterpretation({ themeId: "daily-today", cards: [] }, { onChunk: vi.fn(), onComplete: vi.fn(), onError }, "http://test/interpret");
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
 });

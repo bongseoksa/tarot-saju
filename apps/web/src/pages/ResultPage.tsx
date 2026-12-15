@@ -7,12 +7,13 @@ import { QuoteLine } from "@/components/QuoteLine";
 import { MessageDrafts } from "@/components/MessageDrafts";
 import { useHistoryStore } from "@/stores/useHistoryStore";
 import { getCardById, getCardImageUrl } from "@/utils/cardUtils";
+import { parseSections } from "@/utils/parseSections";
 import { saveSharedReading } from "@/lib/shareService";
-import { THEMES, computeVerdict, verdictApplies, VERDICT_LABELS } from "@tarot-saju/shared";
+import { THEMES, computeVerdict, verdictApplies, VERDICT_LABELS, isHighStakes } from "@tarot-saju/shared";
 import { VerdictBadge } from "@/components/VerdictBadge";
 import { useBirthStore } from "@/stores/useBirthStore";
 import { computeSaju, todayTenGod } from "@/lib/saju";
-import mascotIdle from "@/assets/mascot/mascot-idle.png";
+import mascotIdle from "@/assets/mascot/mascot-idle.webp";
 import { track } from "@/lib/analytics";
 import InterstitialSlot from "@/components/ads/InterstitialSlot";
 import BannerSlot from "@/components/ads/BannerSlot";
@@ -22,20 +23,6 @@ import { DISCLOSURE } from "@/lib/disclosure";
 import { buildStaticOneLiner, buildStaticPosition, buildStaticSummary } from "@/lib/staticReading";
 
 const ADVICE_TITLE = "종합 조언";
-
-function parseSections(text: string) {
-  const sections: { title: string; content: string }[] = [];
-  const parts = text.split(/^###\s+/m).filter(Boolean);
-  for (const part of parts) {
-    const newline = part.indexOf("\n");
-    if (newline === -1) continue;
-    sections.push({
-      title: part.slice(0, newline).trim(),
-      content: part.slice(newline + 1).trim(),
-    });
-  }
-  return sections;
-}
 
 const CHECKIN_LABELS = { done: "됐어요", failed: "안 됐어요", skipped: "안 해봤어요" } as const;
 
@@ -93,9 +80,11 @@ export default function ResultPage() {
 
   // Loop 10: the verdict is decided by the cards in code, so the same cards always give the same answer.
   const verdictThemeId = storedResult?.request.themeId ?? themeId ?? "";
+  // Money, health and legal worries: the cards give no verdict (the prompt follows the same rule).
+  const verdictWithheld = isLive ? isHighStakes(concern, context) : !!storedResult?.verdictWithheld;
   const verdictResult = useMemo(
-    () => (verdictApplies(verdictThemeId) && displayCards.length >= 3 ? computeVerdict(displayCards) : null),
-    [verdictThemeId, displayCards],
+    () => (!verdictWithheld && verdictApplies(verdictThemeId) && displayCards.length >= 3 ? computeVerdict(displayCards) : null),
+    [verdictWithheld, verdictThemeId, displayCards],
   );
   const verdictReasons = useMemo(
     () =>
@@ -165,6 +154,7 @@ export default function ResultPage() {
         summary,
       });
       const shareUrl = `${window.location.origin}/shared/${shareId}`;
+      track("share_click", { method: "share" in navigator ? "web_share" : "clipboard" });
       if (navigator.share) {
         await navigator.share({ title: `점하나 - ${theme.title}`, text: summary, url: shareUrl });
       } else {
@@ -172,7 +162,9 @@ export default function ResultPage() {
         setShareToast("링크가 복사되었어요");
         setTimeout(() => setShareToast(""), 2000);
       }
-    } catch {
+    } catch (err) {
+      // Closing the share sheet is a choice, not a failure.
+      if (err instanceof DOMException && err.name === "AbortError") return;
       setShareToast("공유에 실패했어요");
       setTimeout(() => setShareToast(""), 2000);
     } finally {
@@ -205,13 +197,14 @@ export default function ResultPage() {
       summary,
       action: stream.action ?? undefined,
       ...(concern ? { concern } : {}),
+      ...(verdictWithheld ? { verdictWithheld } : {}),
       ...(previous ? { previous } : {}),
       ...(stream.drafts ? { drafts: stream.drafts } : {}),
       createdAt: new Date().toISOString(),
     });
     // The follow-up has been asked; do not carry the snapshot into the next reading.
     useReadingStore.getState().setPrevious(null);
-  }, [isLive, stream.status, stream.action, stream.drafts, themeId, resultId, cards, interpretation, summary, addResult]);
+  }, [isLive, stream.status, stream.action, stream.drafts, themeId, resultId, cards, concern, previous, verdictWithheld, interpretation, summary, addResult]);
 
   // Record result_view once, when the result first becomes visible.
   useEffect(() => {
@@ -219,6 +212,19 @@ export default function ResultPage() {
     resultViewTracked.current = true;
     track("result_view", { theme_id: theme.id, from_store: openedFromStore.current });
   }, [theme]);
+
+  // An old link, a record past the 20-item limit, or a reload before the reading was saved.
+  if (!theme || displayCards.length < 3) {
+    return (
+      <div className="flex flex-col items-center gap-4 px-5 pt-20 text-center">
+        <p className="font-semibold text-on-surface">기록을 찾을 수 없어요</p>
+        <p className="text-sm text-on-surface-variant">결과는 본 기기에만 최근 20개까지 남아요.</p>
+        <Link to="/" className="rounded-full bg-primary px-6 py-2 text-sm font-semibold text-on-primary">
+          홈으로 가기
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="px-5 pb-28">
@@ -357,6 +363,11 @@ export default function ResultPage() {
       </section>
 
       {verdict && <VerdictBadge verdict={verdict} reasons={verdictReasons} />}
+      {verdictWithheld && (
+        <p className="mt-4 rounded-lg border border-outline-variant p-3 text-sm text-on-surface">
+          돈, 건강, 법률이 걸린 고민에는 카드가 결론을 내리지 않아요. 결정은 전문가와 상의해 주세요.
+        </p>
+      )}
       {/* Overall advice: the only part generated by the LLM */}
       <section
         aria-labelledby="advice-title"
@@ -379,6 +390,10 @@ export default function ResultPage() {
       {/* Entertainment and AI notice (docs/renewal/2026-12-14/12-legal-policy.md sections 5, 6) */}
       <p className="mt-3 px-1 text-xs leading-relaxed text-on-surface-variant">
         <span>{DISCLOSURE}</span> 의료, 법률, 재정 판단은 전문가와 상의하세요.
+      </p>
+
+      <p className="mt-1 px-1 text-xs leading-relaxed text-on-surface-variant">
+        공유하면 링크를 아는 사람은 누구나 30일 동안 볼 수 있어요. 적은 고민이 풀이에 담겼을 수 있으니 확인해 주세요.
       </p>
 
       {/* Ad Slot */}

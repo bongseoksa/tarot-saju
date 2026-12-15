@@ -2,7 +2,7 @@
  * Shared module for Edge Functions.
  *
  * IMPORTANT: This is derived from packages/shared/src/.
- * Run `pnpm sync:edge` to update after changing the source.
+ * Copied by hand: change both files together (apps/web/src/lib/edgeSync.test.ts finds differences).
  */
 
 // ─── Types ───────────────────────────────────────────────────────────
@@ -94,6 +94,7 @@ export interface SSEEvent {
 
 import cardsJson from "./tarot-cards.json" with { type: "json" };
 import { computeVerdict, verdictApplies, VERDICT_LABELS } from "./verdict.ts";
+import { forbiddenWordsIn, isHighStakes } from "./safety.ts";
 export { computeVerdict, verdictApplies, VERDICT_LABELS } from "./verdict.ts";
 export const TAROT_CARDS: TarotCard[] = cardsJson as TarotCard[];
 
@@ -272,6 +273,12 @@ export function buildDraftContext(tone?: DraftTone, lastMessage?: string): strin
   return `${lines.join("\n")}\n\n`;
 }
 
+// Money, health and legal worries get no verdict, and the model must not push a decision either.
+const HIGH_STAKES_SECTION = `## 조심할 고민
+- 돈, 건강, 법률이 걸린 고민입니다. 하라거나 하지 말라는 결정을 권하지 마세요. 마음을 정리하고 확인할 것을 적어 보는 정도로만 말하고, 결정은 전문가와 상의하라고 한 문장으로 적으세요.
+
+`;
+
 export function buildPrompt(
   request: ReadingRequest,
   cards: TarotCard[],
@@ -310,7 +317,8 @@ export function buildPrompt(
     return `당신은 연애 고민이 있는 사용자를 대신해 카카오톡 메시지를 써 주는 도우미입니다. 해석이나 조언은 쓰지 말고 아래 형식만 출력하세요.\n\n## 참고할 카드(분위기만 반영)\n${future}\n\n${buildConcernSection(request.concern)}${draftContext}${DRAFT_FORMAT.trimStart()}`;
   }
   const verdictSection = request.mode === "summary" ? buildVerdictSection(request, cards) : "";
-  const prompt = `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${verdictSection}${request.mode === "summary" ? buildSajuSection(request.saju) : ""}${request.mode === "summary" ? buildContextSection(request.context) : ""}${request.mode === "summary" ? draftContext + SUMMARY_FORMAT + (isLove ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
+  const stakesSection = isHighStakes(request.concern, request.context) ? HIGH_STAKES_SECTION : "";
+  const prompt = `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${stakesSection}${verdictSection}${request.mode === "summary" ? buildSajuSection(request.saju) : ""}${request.mode === "summary" ? buildContextSection(request.context) : ""}${request.mode === "summary" ? draftContext + SUMMARY_FORMAT + (isLove ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
   return verdictSection ? toDecisionPrompt(prompt, request.concern) : prompt;
 }
 
@@ -334,9 +342,11 @@ export interface ParsedResponse {
 }
 
 // Actions we never show: watching others, money, health risks.
-export const UNSAFE_ACTION_WORDS = ["SNS", "프로필", "몰래", "염탐", "감시", "빌리", "결제", "대출", "술", "굶"];
+export const UNSAFE_ACTION_WORDS = ["SNS", "프로필", "몰래", "염탐", "감시", "빌리", "결제", "대출", "음주", "혼술", "굶"];
 
-const isSafeAction = (text: string) => !UNSAFE_ACTION_WORDS.some((word) => text.includes(word));
+// "술" only as its own word, so 기술 and 미술관 pass.
+const isSafeAction = (text: string) =>
+  !UNSAFE_ACTION_WORDS.some((word) => text.includes(word)) && !/(?<![가-힣])술/.test(text);
 
 // Body of the "### 지금 할 행동" section, up to the next heading.
 const ACTION_SECTION = /###\s*지금 할 행동\s*\n([\s\S]*?)(?=\n###|$)/;
@@ -417,8 +427,6 @@ const REQUIRED_SECTIONS = {
   summary: ["종합 조언", "한줄 요약"],
   drafts: ["보낼 메시지"],
 };
-const FORBIDDEN_WORDS = ["죽음을 맞이", "파멸", "절망적", "최악의"];
-
 export function validateResponse(raw: string, mode: "full" | "summary" | "drafts" = "full"): GuardResult {
   const failures: string[] = [];
   for (const section of REQUIRED_SECTIONS[mode]) {
@@ -426,15 +434,13 @@ export function validateResponse(raw: string, mode: "full" | "summary" | "drafts
   }
   if (raw.length < 50) failures.push("too_short");
   if (raw.length > 1500) failures.push("too_long");
-  for (const word of FORBIDDEN_WORDS) {
-    if (raw.includes(word)) failures.push(`forbidden_word:${word}`);
-  }
+  failures.push(...forbiddenWordsIn(raw).map((word) => `forbidden_word:${word}`));
   return { pass: failures.length === 0, failures };
 }
 
 // Loop 10: the verdict comes from the cards (code), not from the model, so the same cards always give the same answer.
 export function buildVerdictSection(request: ReadingRequest, cards: TarotCard[]): string {
-  if (!verdictApplies(request.themeId)) return "";
+  if (!verdictApplies(request.themeId) || isHighStakes(request.concern, request.context)) return "";
   const { verdict, risks, drivers } = computeVerdict(request.cards);
   const label = VERDICT_LABELS[verdict];
   const riskNames = risks

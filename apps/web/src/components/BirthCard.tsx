@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useBirthStore } from "@/stores/useBirthStore";
-import { computeSaju, todayTenGod, TEN_GOD_DAILY, SAJU_METHOD_NOTE } from "@/lib/saju";
+import { birthDateError, computeSaju, todayTenGod, TEN_GOD_DAILY, SAJU_METHOD_NOTE } from "@/lib/saju";
 
 /**
  * A component to collect and store the user's birth date and time.
@@ -12,6 +12,7 @@ export function BirthCard() {
   const [timeValue, setTimeValue] = useState<string>("");
   const [isUnknownTime, setIsUnknownTime] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Sync local input state with store
   useEffect(() => {
@@ -36,6 +37,10 @@ export function BirthCard() {
     const month = parseInt(dateParts[1], 10);
     const day = parseInt(dateParts[2], 10);
     
+    const problem = birthDateError({ year, month, day });
+    setError(problem);
+    if (problem) return;
+
     let hour: number | null = null;
     let minute = 0;
 
@@ -149,6 +154,11 @@ export function BirthCard() {
         <p className="text-xs text-on-surface-variant">
           생년월일은 이 기기에만 저장돼요
         </p>
+        {error && (
+          <p role="alert" className="text-xs text-error">
+            {error}
+          </p>
+        )}
         <button
           type="button"
           onClick={handleSave}

@@ -1,5 +1,7 @@
 import { useState } from "react";
 import type { ReadingResult, PreviousCheckin } from "@tarot-saju/shared";
+import { crisisKind, hasContactInfo } from "@tarot-saju/shared";
+import { CrisisNotice } from "@/components/CrisisNotice";
 import { track } from "@/lib/analytics";
 
 type Checkin = NonNullable<ReadingResult["checkin"]>;
@@ -46,6 +48,10 @@ export function CheckinCard({ initial, onSave, action, onContinue }: CheckinCard
     );
   }
 
+  const crisis = crisisKind(note);
+  if (crisis) return <CrisisNotice kind={crisis} />;
+  const hasContact = hasContactInfo(note);
+
   const save = () => {
     if (!status) return;
     const checkin: Checkin = { 
@@ -85,9 +91,10 @@ export function CheckinCard({ initial, onSave, action, onContinue }: CheckinCard
         placeholder="어땠는지 한 줄로 남겨 주세요"
         className="mt-3 w-full rounded-xl border border-outline-variant bg-transparent px-3 py-2 text-sm"
       />
+      {hasContact && <p className="mt-1 text-xs text-error">연락처는 넣을 수 없어요</p>}
       <button
         type="button"
-        disabled={!status}
+        disabled={!status || hasContact}
         onClick={save}
         className="mt-3 w-full rounded-full bg-primary py-2.5 text-sm font-semibold text-on-primary disabled:opacity-40"
       >

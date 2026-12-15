@@ -176,6 +176,10 @@ describe("clientIp", () => {
     expect(clientIp(headers)).toBe("9.9.9.9");
   });
 
+  it("prefers the address set by Cloudflare, which a client cannot fake", () => {
+    expect(clientIp(new Headers({ "x-forwarded-for": "1.1.1.1", "cf-connecting-ip": "9.9.9.9" }))).toBe("9.9.9.9");
+  });
+
   it("falls back to a fixed key", () => {
     expect(clientIp(new Headers())).toBe("unknown");
   });

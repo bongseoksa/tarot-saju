@@ -1,20 +1,5 @@
 import { describe, it, expect } from "vitest";
-
-// parseSections is defined inline in ResultPage and SharedResultPage.
-// Extract and test the same logic here.
-function parseSections(text: string) {
-  const sections: { title: string; content: string }[] = [];
-  const parts = text.split(/^###\s+/m).filter(Boolean);
-  for (const part of parts) {
-    const newline = part.indexOf("\n");
-    if (newline === -1) continue;
-    sections.push({
-      title: part.slice(0, newline).trim(),
-      content: part.slice(newline + 1).trim(),
-    });
-  }
-  return sections;
-}
+import { parseSections } from "@/utils/parseSections";
 
 describe("parseSections", () => {
   it("parses standard 4-section interpretation", () => {

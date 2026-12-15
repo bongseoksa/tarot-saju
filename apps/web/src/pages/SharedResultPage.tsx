@@ -2,23 +2,12 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router";
 import { getSharedReading, type SharedReading } from "@/lib/shareService";
 import { getCardById, getCardImageUrl } from "@/utils/cardUtils";
-import mascotIdle from "@/assets/mascot/mascot-idle.png";
+import { parseSections } from "@/utils/parseSections";
+import { track } from "@/lib/analytics";
+import { DISCLOSURE } from "@/lib/disclosure";
+import mascotIdle from "@/assets/mascot/mascot-idle.webp";
 
 const SECTION_LABELS = ["과거 해석", "현재 해석", "미래 해석", "종합 조언"];
-
-function parseSections(text: string) {
-  const sections: { title: string; content: string }[] = [];
-  const parts = text.split(/^###\s+/m).filter(Boolean);
-  for (const part of parts) {
-    const newline = part.indexOf("\n");
-    if (newline === -1) continue;
-    sections.push({
-      title: part.slice(0, newline).trim(),
-      content: part.slice(newline + 1).trim(),
-    });
-  }
-  return sections;
-}
 
 export default function SharedResultPage() {
   const { shareId } = useParams<{ shareId: string }>();
@@ -26,6 +15,10 @@ export default function SharedResultPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [openSection, setOpenSection] = useState(0);
+
+  useEffect(() => {
+    track("shared_view");
+  }, []);
 
   useEffect(() => {
     if (!shareId) return;
@@ -167,7 +160,7 @@ export default function SharedResultPage() {
         <span className="material-symbols-outlined text-xl">arrow_forward</span>
       </Link>
       <p className="mt-3 text-center text-xs text-on-surface-variant">
-        AI 타로 서비스 점하나(JeomHana)
+        {DISCLOSURE} 점하나(JeomHana)
       </p>
     </div>
   );

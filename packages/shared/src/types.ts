@@ -93,6 +93,8 @@ export interface ReadingResult {
   previousId?: string;
   createdAt: string;
   concern?: string;
+  // Money, health or legal worry: reopening the record must not show a verdict either.
+  verdictWithheld?: boolean;
   // Check-in this reading followed up on, shown as "지난번: ... → ..."
   previous?: PreviousCheckin;
   drafts?: { light: string | null; normal: string | null; honest: string | null };

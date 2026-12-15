@@ -4,6 +4,7 @@ import { SYSTEM_PROMPT } from "@shared/prompts/system-prompt";
 import { THREE_CARD_FORMAT } from "@shared/prompts/v1-three-card";
 import { SUMMARY_FORMAT, DRAFT_FORMAT } from "@shared/prompts/v2-summary";
 import { computeVerdict, verdictApplies, VERDICT_LABELS } from "@shared/verdict";
+import { isHighStakes } from "@shared/safety";
 
 const CATEGORY_LABELS: Record<string, string> = {
   daily: "일상",
@@ -61,6 +62,12 @@ export function buildDraftContext(tone?: DraftTone, lastMessage?: string): strin
   return `${lines.join("\n")}\n\n`;
 }
 
+// Money, health and legal worries get no verdict, and the model must not push a decision either.
+const HIGH_STAKES_SECTION = `## 조심할 고민
+- 돈, 건강, 법률이 걸린 고민입니다. 하라거나 하지 말라는 결정을 권하지 마세요. 마음을 정리하고 확인할 것을 적어 보는 정도로만 말하고, 결정은 전문가와 상의하라고 한 문장으로 적으세요.
+
+`;
+
 export function buildPrompt(
   request: ReadingRequest,
   cards: TarotCard[],
@@ -108,13 +115,14 @@ export function buildPrompt(
     return `당신은 연애 고민이 있는 사용자를 대신해 카카오톡 메시지를 써 주는 도우미입니다. 해석이나 조언은 쓰지 말고 아래 형식만 출력하세요.\n\n## 참고할 카드(분위기만 반영)\n${future}\n\n${buildConcernSection(request.concern)}${draftContext}${DRAFT_FORMAT.trimStart()}`;
   }
   const verdictSection = request.mode === "summary" ? buildVerdictSection(request, cards) : "";
-  const prompt = `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${verdictSection}${request.mode === "summary" ? buildSajuSection(request.saju) : ""}${request.mode === "summary" ? buildContextSection(request.context) : ""}${request.mode === "summary" ? draftContext + SUMMARY_FORMAT + (isLove ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
+  const stakesSection = isHighStakes(request.concern, request.context) ? HIGH_STAKES_SECTION : "";
+  const prompt = `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${stakesSection}${verdictSection}${request.mode === "summary" ? buildSajuSection(request.saju) : ""}${request.mode === "summary" ? buildContextSection(request.context) : ""}${request.mode === "summary" ? draftContext + SUMMARY_FORMAT + (isLove ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
   return verdictSection ? toDecisionPrompt(prompt, request.concern) : prompt;
 }
 
 // Loop 10: the verdict comes from the cards (code), not from the model, so the same cards always give the same answer.
 export function buildVerdictSection(request: ReadingRequest, cards: TarotCard[]): string {
-  if (!verdictApplies(request.themeId)) return "";
+  if (!verdictApplies(request.themeId) || isHighStakes(request.concern, request.context)) return "";
   const { verdict, risks, drivers } = computeVerdict(request.cards);
   const label = VERDICT_LABELS[verdict];
   const riskNames = risks

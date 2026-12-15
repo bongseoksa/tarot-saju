@@ -86,13 +86,19 @@ describe("useSummaryStream", () => {
     expect(summaryEvents()[0]).toMatchObject({ source: "fallback", latency_ms: 15000 });
   });
 
-  it("does not fall back once the first chunk has arrived", () => {
+  it("keeps waiting while chunks arrive, then falls back when they stop", () => {
     const { result } = render({ timeoutMs: 15000 });
-    act(() => vi.advanceTimersByTime(5000));
+    const signal = () => mocked.mock.calls[0][3] as AbortSignal;
+    act(() => vi.advanceTimersByTime(10000));
     act(() => callbacks.onChunk("### 종합 조언\n도착"));
-    act(() => vi.advanceTimersByTime(20000));
+    act(() => vi.advanceTimersByTime(10000));
+    act(() => callbacks.onChunk("했어요."));
+    act(() => vi.advanceTimersByTime(10000));
     expect(result.current.status).toBe("streaming");
-    expect(summaryEvents()).toHaveLength(0);
+    expect(signal().aborted).toBe(false);
+    act(() => vi.advanceTimersByTime(5000));
+    expect(result.current).toMatchObject({ status: "fallback", advice: "정적 조언" });
+    expect(signal().aborted).toBe(true);
   });
 
   it("falls back on error", () => {

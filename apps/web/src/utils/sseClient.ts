@@ -99,6 +99,8 @@ async function fetchSSE(
         }
       }
     }
+    // The connection closed early: without this the screen would wait forever.
+    throw new Error("Stream ended before done");
   } catch (err) {
     clearTimeout(timeoutId);
     throw err;

@@ -63,11 +63,10 @@ POST /functions/v1/interpret
 
 #### 6. 공유 결과 저장 (Supabase SDK + RLS)
 - "공유하기" 클릭 시에만 shared_readings 테이블에 insert
-- 30일 후 자동 삭제
+- 30일이 지나면 열리지 않고, 그 뒤 새 공유가 저장될 때 삭제된다
 
 #### 7. 공유 결과 조회 (Supabase SDK + RLS)
-- `/shared/:shareId` 접근 시 shared_readings 테이블 조회
-- 최신순 정렬
+- `/shared/:shareId` 접근 시 `get_shared_reading(id)` 함수로 한 건만 조회(표 직접 조회와 목록 조회는 거절)
 
 ### Phase 2 추가 예정
 #### 행운패스 (광고 제거 구독)
@@ -100,11 +99,16 @@ CREATE INDEX idx_shared_readings_expires ON shared_readings (expires_at);
 
 -- RLS
 ALTER TABLE shared_readings ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "anyone can read" ON shared_readings FOR SELECT USING (true);
 CREATE POLICY "anyone can insert" ON shared_readings FOR INSERT WITH CHECK (true);
 ```
 
-- 만료 삭제: pg_cron 또는 Supabase scheduled function (`DELETE FROM shared_readings WHERE expires_at < now()`)
+2026-12-15 접근 제한(`supabase/migrations/20261215000000_lock_down_shared_readings.sql`):
+- 공개 키는 내용 열의 INSERT만 할 수 있다. 조회는 `get_shared_reading(uuid)` 함수로만 한다. 공유 id는 브라우저가 만든다.
+- 길이 제한: 해석 4,000자, 요약 300자, 테마 50자, 카드 3장.
+- **운영 DB에는 아직 적용하지 않았다.** 새 웹 앱이 배포된 뒤 적용한다(새 화면은 적용 전에도 동작하고, 이전 화면은 적용 후 공유가 멈춘다).
+- 공유 저장 횟수 제한은 아직 없다.
+
+- 만료 삭제: 새 공유가 저장될 때 트리거가 만료된 행을 지운다. 공유가 끊기면 만료된 행이 남으므로, 기한 안의 삭제를 보장해야 하면 pg_cron을 쓴다
 - readings 테이블 (유저별 결과 서버 저장): P0 백로그 — 회원가입 구현 후 추가
 
 ---
