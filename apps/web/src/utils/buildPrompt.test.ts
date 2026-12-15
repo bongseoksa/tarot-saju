@@ -220,3 +220,12 @@ describe("loop-8 drafts: tone, last message, distinct drafts", () => {
     expect(prompt).toContain("반말");
   });
 });
+
+describe("drafts-only prompt", () => {
+  it("does not carry the reading instructions, only the message task", () => {
+    const love = THEMES.find((t) => t.category === "love")!;
+    const prompt = buildPrompt({ themeId: love.id, cards: sampleCards, mode: "drafts" }, TAROT_CARDS, THREE_CARD_SPREAD);
+    expect(prompt).not.toContain(SYSTEM_PROMPT);
+    expect(prompt).toContain("아래 형식만 출력");
+  });
+});

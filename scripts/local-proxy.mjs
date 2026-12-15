@@ -203,7 +203,10 @@ function localBuildPrompt(request) {
   const basePrompt = `${SYSTEM_PROMPT}\n\n## 뽑힌 카드\n\n${cardBlocks}\n\n## 질문\n- 카테고리: ${category}\n- 질문: ${theme.description}\n\n`;
   const isLove = theme.category === "love";
   const draftContext = isLove ? buildDraftContext(request.tone, request.lastMessage) : "";
-  if (request.mode === "drafts") return `${basePrompt}${buildConcernSection(request.concern)}${draftContext}${DRAFT_FORMAT.trimStart()}`;
+  if (request.mode === "drafts") {
+    const future = cardBlocks.split("\n\n").pop() ?? "";
+    return `당신은 연애 고민이 있는 사용자를 대신해 카카오톡 메시지를 써 주는 도우미입니다. 해석이나 조언은 쓰지 말고 아래 형식만 출력하세요.\n\n## 참고할 카드(분위기만 반영)\n${future}\n\n${buildConcernSection(request.concern)}${draftContext}${DRAFT_FORMAT.trimStart()}`;
+  }
   return `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${request.mode === "summary" ? draftContext + SUMMARY_FORMAT + (isLove ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
 }
 
