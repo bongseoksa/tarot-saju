@@ -142,7 +142,7 @@
 - **점하나에 쓸 곳**: 코드로 그대로 계산할 수 있는 카드 관계 규칙. [methods.md](./methods.md) 4장에서 사용했다.
 - **접근/저작권**: 무료 열람, 저작권 있음. 규칙은 참고하되 문장은 옮기지 않는다.
 - **URL**: [글 보기](https://marykgreer.com/2008/02/05/24/)
-- **확인 수준**: A(Book T 원문은 열지 않음)
+- **확인 수준**: A. [Book T 영어 전문](https://www.mr-kaplan.com/Library/Mathers/Book-T.html)의 원소 규칙과도 대조했다
 
 ### S13. 토트의 서 (The Book of Thoth)
 - **저자/연도/유형**: 알레이스터 크롤리(Aleister Crowley), 1944(검색 결과로 확인), 서적(Weiser 재간)
@@ -277,6 +277,8 @@
 ---
 
 ## 5. 건수에 넣지 않은 참고 자료
+
+국내 공개 자료 3곳(더메인타로, Scribd, SlideShare)은 [korean-materials.md](./korean-materials.md)에 따로 정리했다.
 
 페이지는 열어 봤지만 겹치거나 분량을 맞추려고 뺐다.
 

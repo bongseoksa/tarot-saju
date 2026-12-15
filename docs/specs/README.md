@@ -38,7 +38,7 @@
 | 디렉토리 | 설명 |
 |---|---|
 | `docs/reference/` | 타로 기초 지식, Waite Pictorial Key 한글 번역, Cloudflare Tunnel 설정 가이드, [실사용자 후기 & 기대치](../reference/user-reviews.md), [경쟁 앱 직접 사용 검증](../reference/app-hands-on.md) |
-| `docs/knowledge/` | [유형별 전문 지식](../knowledge/README.md): 타로, 사주, 점성술, 별자리의 학습자료, 분석 방식, 제공자 페르소나와 [유형별 서비스 벤치마킹](../knowledge/benchmark.md) |
+| `docs/knowledge/` | [유형별 전문 지식](../knowledge/README.md): 타로, 사주, 점성술, 별자리, 주역, 풍수, 성명학의 학습자료, 분석 방식, 제공자 페르소나, 심리상담 기법, 동양학과 교육과정과 [유형별 서비스 벤치마킹](../knowledge/benchmark.md) |
 | `docs/benchmark/` | 경쟁 서비스 스크린샷 |
 | `docs/renewal/` | [리뉴얼 색인](../renewal/README.md): 출시 기안, 고정 패널 루프 측정 기록, 폐기 기록 |
 | `docs/handoff/` | 스프린트별 작업 지시(완료된 스프린트는 기록용). 진행 현황은 [PROGRESS.md](../PROGRESS.md) |

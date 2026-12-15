@@ -1,6 +1,6 @@
 # 유형별 전문 지식 자료
 
-조사일: 2026-12-15. 타로, 사주, 점성술, 별자리 풀이를 만들 때 참고할 전문가 자료를 유형별로 모았다. 조사 자료이며 확정된 스펙이 아니다. 채택할 내용은 `docs/specs/`에서 따로 결정한다.
+조사일: 2026-12-15. 타로, 사주, 점성술, 별자리 풀이와 확장 후보를 만들 때 참고할 전문가 자료를 유형별로 모았다. 조사 자료이며 확정된 스펙이 아니다. 채택할 내용은 `docs/specs/`에서 따로 결정한다.
 
 | 유형 | 학습자료 | 분석 방식 | 제공자 페르소나 |
 |---|---|---|---|
@@ -8,7 +8,14 @@
 | 사주 | [25건](./saju/sources.md) | [12가지](./saju/methods.md) | [6명](./saju/personas.md) |
 | 점성술(출생 차트) | [25건](./astrology/sources.md) | [10가지](./astrology/methods.md) | [6명](./astrology/personas.md) |
 | 별자리(태양 별자리) | [20건](./zodiac/sources.md) | [8가지](./zodiac/methods.md) | [5명](./zodiac/personas.md) |
-| 확장 후보 7종 | [주역, 꿈해몽, 자미두수 등](./others/README.md) | 같은 문서 | 같은 문서 |
+| 주역 | [22건](./iching/sources.md) | [8가지](./iching/methods.md) | [5명](./iching/personas.md) |
+| 풍수지리 | [20건](./fengshui/sources.md) | [7가지](./fengshui/methods.md) | [4명](./fengshui/personas.md) |
+| 성명학 | [20건](./naming/sources.md) | [7가지](./naming/methods.md) | [4명](./naming/personas.md) |
+| 심리상담(공통 기반) | [22건](./counseling/sources.md) | [기법 10가지](./counseling/methods.md) | 없음 |
+| 확장 후보 7종 | [꿈해몽, 자미두수 등](./others/README.md) | 같은 문서 | 같은 문서 |
+
+- 동양학 계열 학과: [교육과정 비교](./academic/curriculum.md), [강의 자료와 연구 35건](./academic/references.md)
+- 국내 공개 타로 자료 3곳 검토: [korean-materials.md](./tarot/korean-materials.md)
 
 타 서비스 벤치마킹: [benchmark.md](./benchmark.md)
 
@@ -39,11 +46,20 @@
 3. **계산 기준을 정하고 화면에 밝힌다.** 같은 생일도 표준시, 서머타임, 진태양시, 하우스 방식에 따라 결과가 바뀐다.
 4. **윤리선은 공통이다.** 건강, 수명, 이혼, 투자를 단정하지 않고, 불안을 일으켜 결제를 유도하지 않는다.
 
+## 동양학 과목 조사에서 더해진 결론
+
+1. **위기 표현 처리가 없다. 가장 먼저 막을 일이다.** 웹, 공유 패키지, Edge Function, 로컬 프록시에서 자해·자살 표현을 다루는 코드를 찾지 못했다. [처리 흐름 제안](./counseling/methods.md)
+2. **다음 유형으로는 주역이 가장 잘 맞는다.** 읽을 글을 코드로 정할 수 있다. 기본 풀이 450개를 새로 써야 한다.
+3. **풍수의 방위 길흉과 이름의 81수는 넣지 않는다.** 재는 법과 세는 법에 따라 같은 대상의 길흉이 뒤집힌다.
+4. **심리상담이 모든 학과의 필수라는 말은 확인되지 않았다.** 기법과 실습까지 필수인 곳은 확인한 과정 중 한 곳이다.
+5. **캐릭터에 자격이나 학위를 붙이지 않는다.** 확인한 명리상담사 등은 국가 공인이 아닌 등록 민간자격이다.
+
 ## 결정이 필요한 것
 
 | 항목 | 이유 | 근거 |
 |---|---|---|
-| AI 스펙의 바넘 효과·과거 환기 기법을 유지할지 | 네 조사 모두 충돌을 지적했다. '거의 100% 적중' 문구(`05-ai-spec.md` 83행)는 근거를 찾지 못했다 | 각 methods.md의 마지막 부분 |
+| 위기 표현이 들어왔을 때 풀이를 멈추고 109를 안내할지 | 지금은 풀이가 그대로 나갈 수 있다 | [counseling/methods.md](./counseling/methods.md) |
+| AI 스펙의 바넘 효과·과거 환기 기법을 유지할지 | 네 조사 모두 충돌을 지적했다. '거의 100% 적중' 문구(`05-ai-spec.md` 83행)는 근거를 찾지 못했다 | [여섯 기법 평가](./counseling/methods.md): 바넘 효과와 과거 환기는 폐기, 성찰 유도는 유지, 나머지는 수정 제안 |
 | 사주 계산 기준(서머타임, 1954~61년 표준시, 자시, 진태양시) | 현재 코드는 시계 시각을 그대로 쓴다. 1987년 여름 출생 등에서 월주와 시주가 달라질 수 있다 | [saju/methods.md](./saju/methods.md) |
 | 점성술 계산 엔진 | Swiss Ephemeris는 AGPL로 공개하거나 유료(CHF 700, 6년)를 골라야 한다. MIT인 Astronomy Engine이 대안이다 | [astrology/sources.md](./astrology/sources.md) |
 | 본문에 전문 용어를 쓸지 | AI 스펙은 점술 용어를 금지한다. 근거를 따로 보여 주는 방식이 절충안이다 | [astrology/methods.md](./astrology/methods.md) |
