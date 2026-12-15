@@ -3,7 +3,7 @@ import { useHistoryStore } from "@/stores/useHistoryStore";
 import { THEMES } from "@tarot-saju/shared";
 import { getCategoryMeta } from "@/data/categories";
 import { getCardImageUrl } from "@/utils/cardUtils";
-import mascotWait from "@/assets/mascot/mascot-wait.png";
+import mascotWait from "@/assets/mascot/mascot-wait.webp";
 
 export default function HistoryPage() {
   const results = useHistoryStore((s) => s.results);

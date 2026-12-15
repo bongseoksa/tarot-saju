@@ -17,8 +17,9 @@ Deno.serve(async (req: Request) => {
   const url = new URL(req.url);
   const shareId = url.searchParams.get("id");
 
-  if (!shareId) {
-    return new Response("Missing id parameter", { status: 400 });
+  // The id is written into the page below, so only a real UUID may pass.
+  if (!shareId || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(shareId)) {
+    return new Response("Invalid id parameter", { status: 400 });
   }
 
   // Query shared_readings from Supabase

@@ -53,6 +53,11 @@ describe("legal pages", () => {
     expect(text).toMatch(/암호화로 보호되지 않습니다/);
     expect(text).toMatch(/AI 해석 생성/);
     expect(text).toMatch(/카드 번호/);
+    // Everything useSummaryStream sends, and everything kept on the device
+    for (const item of ["고민", "상대가 마지막으로 보낸 말", "상황 보충", "행동 후기", "일간", "십신", "생년월일"]) {
+      expect(text).toContain(item);
+    }
+    expect(text).not.toMatch(/직접 쓴 글이나 개인정보는 보내지 않습니다|생년월일 같은 정보를 입력받지 않습니다/);
   });
 });
 

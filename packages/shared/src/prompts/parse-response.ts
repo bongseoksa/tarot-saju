@@ -18,9 +18,11 @@ export interface ParsedResponse {
 }
 
 // Actions we never show: watching others, money, health risks.
-export const UNSAFE_ACTION_WORDS = ["SNS", "프로필", "몰래", "염탐", "감시", "빌리", "결제", "대출", "술", "굶"];
+export const UNSAFE_ACTION_WORDS = ["SNS", "프로필", "몰래", "염탐", "감시", "빌리", "결제", "대출", "음주", "혼술", "굶"];
 
-const isSafeAction = (text: string) => !UNSAFE_ACTION_WORDS.some((word) => text.includes(word));
+// "술" only as its own word, so 기술 and 미술관 pass.
+const isSafeAction = (text: string) =>
+  !UNSAFE_ACTION_WORDS.some((word) => text.includes(word)) && !/(?<![가-힣])술/.test(text);
 
 // Body of the "### 지금 할 행동" section, up to the next heading.
 const ACTION_SECTION = /###\s*지금 할 행동\s*\n([\s\S]*?)(?=\n###|$)/;

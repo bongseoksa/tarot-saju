@@ -76,7 +76,7 @@ export function ContextChips({
               type="button"
               aria-pressed={value[type] === chip}
               onClick={() => handleSelect(type, chip)}
-              className={`flex items-center justify-center rounded-full border py-1 px-3 text-[10px] font-medium transition-colors ${
+              className={`flex items-center justify-center rounded-full border px-3 py-2 text-xs font-medium transition-colors ${
                 value[type] === chip
                   ? "border-primary bg-primary-container text-primary"
                   : "border-outline-variant bg-surface-container text-on-surface-variant"

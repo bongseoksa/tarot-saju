@@ -93,11 +93,14 @@ export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
       });
     };
 
-    const fallBack = () =>
+    const abort = new AbortController();
+    const fallBack = () => {
       finish({ status: "fallback", ...fallbackRef.current, source: "fallback", action: null });
+      abort.abort();
+    };
 
-    // Fall back only if not even the first chunk arrives in time.
-    const timer = setTimeout(fallBack, timeoutMs);
+    // Fall back when nothing arrives for this long, before the first chunk or between chunks.
+    let timer = setTimeout(fallBack, timeoutMs);
 
     const requestParams = {
       themeId,
@@ -110,13 +113,13 @@ export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
       ...(contextRef.current && (contextRef.current.situation || contextRef.current.want) ? { context: contextRef.current } : {}),
     };
 
-    const abort = new AbortController();
     requestInterpretation(
       requestParams,
       {
         onChunk: (text) => {
           if (finished) return;
           clearTimeout(timer);
+          timer = setTimeout(fallBack, timeoutMs);
           buffer += text;
           setState({ status: "streaming", advice: extractAdvice(buffer), summary: "", source: null, action: null });
         },

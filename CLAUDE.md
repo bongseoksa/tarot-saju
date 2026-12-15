@@ -80,7 +80,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## 프로젝트 개요
 
-타로 + 사주 웹 애플리케이션. 타로는 무료 진입 훅(유저 획득), 사주는 유료 수익화 레이어(Phase 2). 현재 사전 개발 단계로 스펙 문서만 존재하며 애플리케이션 코드는 아직 없음.
+타로 + 사주 웹 애플리케이션. 타로는 무료 진입 훅(유저 획득), 사주는 유료 수익화 레이어(Phase 2). 웹 앱과 Edge Function이 구현되어 있고 출시 전이다. 진행 현황은 `docs/PROGRESS.md`.
 
 ## 계획된 아키텍처
 
@@ -150,7 +150,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - 프론트엔드: `VITE_` 접두사 (Vite 규칙). `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_GTM_ID`, `VITE_ADSENSE_CLIENT_ID`
 - Edge Function: Supabase Secrets로 관리 (`OLLAMA_URL` — Ollama 엔드포인트, `LLM_MODEL` — 모델 이름(기본 `gemma4:12b`, `scripts/local-proxy.mjs`도 같은 변수), 백엔드 전용)
 - `interpret` 입력 검사와 남용 방지는 `supabase/functions/_shared/guard.ts` 한 파일(Edge Function과 `scripts/local-proxy.mjs`가 함께 import, 테스트 `apps/web/src/lib/interpretGuard.test.ts`). `ALLOWED_ORIGINS`(쉼표 목록, 비우면 localhost만), `LLM_TIMEOUT_MS`(기본 20000). IP당 요청 한도는 인스턴스 메모리라 인스턴스마다 따로 센다. 로컬에 Deno가 없어 Edge Function은 Vitest로 helper만 검증한다
-- Edge Function의 `supabase/functions/_shared/mod.ts`는 `packages/shared`를 손으로 옮긴 사본이다. 프롬프트나 응답 검사를 고치면 함께 고친다. `apps/web/src/lib/edgeSync.test.ts`가 어긋남을 잡는다
+- Edge Function의 `supabase/functions/_shared/mod.ts`는 `packages/shared`를 손으로 옮긴 사본이다. 프롬프트나 응답 검사를 고치면 함께 고친다. `apps/web/src/lib/edgeSync.test.ts`가 어긋남을 잡는다. 안전 규칙 `packages/shared/src/safety.ts`와 사본 `_shared/safety.ts`도 같다. `scripts/local-proxy.mjs`는 `_shared`를 그대로 import하므로 따로 고치지 않는다
 - 로컬: `.env.local` (git 제외), 템플릿: `.env.example` (git 포함)
 - 프로덕션: Vercel 환경 변수 (프론트), Supabase Secrets (Edge Function)
 

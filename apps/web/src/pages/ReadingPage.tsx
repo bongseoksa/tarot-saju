@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { HAS_AD_CONTENT } from "@/lib/adPolicy";
 import { useParams, useNavigate } from "react-router";
-import { THEMES, TAROT_CARDS, contextChipsFor } from "@tarot-saju/shared";
+import { THEMES, TAROT_CARDS, contextChipsFor, crisisKind, hasContactInfo } from "@tarot-saju/shared";
 import { ContextChips } from "@/components/ContextChips";
+import { CrisisNotice } from "@/components/CrisisNotice";
 import { useReadingStore } from "@/stores/useReadingStore";
 import { getCardBackUrl, getCardImageUrl, getRandomReversed, shuffled } from "@/utils/cardUtils";
-import mascotIdle from "@/assets/mascot/mascot-idle.png";
+import mascotIdle from "@/assets/mascot/mascot-idle.webp";
 import { track } from "@/lib/analytics";
 import { nextReadingIndex, shouldShowInterstitial } from "@/lib/adPolicy";
 
@@ -23,10 +24,21 @@ export default function ReadingPage() {
     return () => clearDraw();
   }, [themeId, setTheme, clearDraw]);
 
+  const trackedThemeId = theme?.id;
+  useEffect(() => {
+    if (trackedThemeId) track("reading_start", { theme_id: trackedThemeId });
+  }, [trackedThemeId]);
+
   if (!theme) {
     navigate("/", { replace: true });
     return null;
   }
+
+  const freeText = [concern, lastMessage, context.detail ?? ""];
+  const crisis = freeText.map(crisisKind).find(Boolean);
+  // Closing goes home, and setTheme clears the text, so the same input never continues into a reading.
+  if (crisis) return <CrisisNotice kind={crisis} />;
+  const hasContact = freeText.some(hasContactInfo);
 
   const selectedCardIds = new Set(cards.map((c) => c.cardId));
   const positionLabels = theme.positions;
@@ -98,6 +110,7 @@ export default function ReadingPage() {
             className="mt-2 w-full rounded-xl border border-outline-variant bg-transparent px-3 py-2.5 text-sm"
           />
         )}
+        {hasContact && <p className="mt-1.5 text-xs text-error">연락처는 넣을 수 없어요</p>}
         <p className="mt-1.5 text-xs text-on-surface-variant">
           적은 내용은 해석을 만드는 데만 쓰이고 기록은 이 기기에만 남아요. 이름이나 연락처는 적지 마세요.
         </p>
@@ -176,7 +189,7 @@ export default function ReadingPage() {
       <div className="fixed inset-x-0 bottom-0 mx-auto max-w-screen-sm bg-surface/80 px-5 py-3 backdrop-blur-sm">
         <button
           onClick={handleViewResult}
-          disabled={!allSelected}
+          disabled={!allSelected || hasContact}
           className="w-full rounded-2xl bg-secondary py-4 text-base font-semibold text-on-secondary transition-colors disabled:bg-surface-dim disabled:text-on-surface-variant"
         >
           점 보기 ({cards.length}/3)

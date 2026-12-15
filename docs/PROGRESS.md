@@ -1,6 +1,6 @@
 # 점하나 MVP — 진행 관리
 
-> 최종 업데이트: 2026-12-14
+> 최종 업데이트: 2026-12-15
 >
 > 상세 작업 내용은 [handoff/](./handoff/) 하위 문서 참조.
 >
@@ -18,7 +18,8 @@
 | [Sprint 1-AI: AI](./handoff/sprint-1-ai.md) | 5/5 | 완료 |
 | [Sprint 2: 통합](./handoff/sprint-2.md) | 4/4 | 완료 |
 | [Sprint 3: 폴리싱+인프라](./handoff/sprint-3.md) | 0/9 | 진행중 |
-| **합계** | **20/29** | |
+| [Sprint 4: 출시 전 보완](./handoff/sprint-4-hardening.md) | 12/12 | 완료(마이그레이션, Edge Function 적용 전) |
+| **합계** | **32/41** | |
 
 ---
 
@@ -83,7 +84,7 @@
 | 3-6 | Sentry 에러 트래킹 | TODO | 2-2 | Infra+FE+BE |
 | 3-7 | test:ai:full 실행 | TODO | 2-1, 1-AI-4 | AI |
 | 3-8 | SEO 프리렌더 + 메타데이터 | TODO | 3-4 | FE+Infra |
-| 3-9 | CI/CD + Git Hooks | TODO | 1-FE-1 | Infra |
+| 3-9 | CI/CD + Git Hooks (CI만 추가, 훅은 남음) | IN_PROGRESS | 1-FE-1 | Infra |
 
 ---
 
@@ -181,6 +182,7 @@ Sprint 0                Sprint 1                    Sprint 2        Sprint 3
 | `interpret` 입력 검사, 남용 방지 (2026-12-14) | 아키텍처, 백엔드, 인프라 조사(`docs/renewal/2026-12-14-rejected-cases.md`)가 짚은 구멍. `supabase/functions/_shared/guard.ts`에 순수 함수로: 요청 검사(알려진 테마, 서로 다른 카드 3장 0~21, 위치 0~2, 방향 boolean, 모드 `full`/`summary`), `ALLOWED_ORIGINS` 출처 목록(비우면 localhost만, `*` 제거), 상류 제한 시간 `LLM_TIMEOUT_MS`(기본 20초), 출력 상한 `num_predict`, IP당 토큰 버킷(인스턴스별). Edge Function과 `local-proxy`(포트 `PORT` 지정 가능)가 같은 파일을 쓴다. 500 응답에서 내부 메시지 제거, 클라이언트가 끊으면 상류도 중단. Deno가 없어 Edge Function은 실행 검증 못 함. Chrome 검증: 정상 해석 요청 수락, 15초 대체 동작, 카드 2장과 중복 카드 400. 테스트 `interpretGuard.test.ts` 30건. 브랜치 단독 150건 통과 |
 | 약관, 처리방침 앱 안 페이지 (2026-12-14) | 홈 하단 링크가 빈 `https://notion.so`였던 것을 앱 안 `/terms`, `/privacy`로. 처리방침을 코드에 맞춰 고침(광고 식별자 삭제, 기기 저장 데이터는 암호화로 보호되지 않는다고 명시, AI 해석에 보내는 값과 공유 30일 저장 기재). 법률 검토 전 초안 표시와 빈칸 유지. 홈 하단과 결과 화면에 "재미로 보는 서비스이며, 종합 조언은 AI가 생성합니다." 고지. 원문은 `apps/web/src/pages/legal/`, `docs/legal/`은 근거표. 테스트 7건, 브랜치 단독 127건 통과 |
 | 깨진 약속 수정 (2026-12-14) | QA 직접 사용(`docs/renewal/2026-12-14/27-qa-handson.md`)에서 찾은 신뢰 결함. (1) '오늘의 타로' 설명 "카드 한 장"을 실제 3장 스프레드에 맞게 "세 장의 카드로 읽는 오늘의 흐름"으로(공용 데이터와 Edge Function 사본, 어긋남 테스트 `themeCopy.test.ts`). (2) 종합 조언이 정적 대체일 때 "지금은 기본 해석을 보여 드려요" 표시(`summary_ready { source: fallback }`는 기존대로). (3) 실제 광고가 없으면 전면, 배너, 홈 광고 자리를 그리지 않음(`HAS_AD_CONTENT`, 빈도와 계측은 유지). (4) 화면을 옮기면 맨 위에서 시작(`AppLayout`). 브랜치 단독 129건 통과. 위 네 브랜치를 합친 `integration/loop3-fixes` 기준 총 168건 통과 |
+| 출시 전 안전, 개인정보, 안정성 보완 (2026-12-15) | 위기 표현 중단과 안내, 돈과 건강과 법률 고민의 결론 제외, 출력 문장 검사, 공유 조회 제한, 처리방침 정정, 끊긴 응답 처리, 계측 이벤트 4개, 로컬 프록시 사본 제거, CI. 상세: [sprint-4-hardening.md](./handoff/sprint-4-hardening.md). 총 360건 통과. 마이그레이션과 Edge Function은 운영 적용 전 |
 
 ---
 

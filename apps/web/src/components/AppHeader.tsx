@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { THEMES } from "@tarot-saju/shared";
-import mascotIdle from "@/assets/mascot/mascot-idle.png";
+import mascotIdle from "@/assets/mascot/mascot-idle.webp";
 
 export default function AppHeader() {
   const location = useLocation();

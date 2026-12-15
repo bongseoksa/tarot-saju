@@ -1,3 +1,5 @@
+import { forbiddenWordsIn } from "@shared/safety";
+
 export interface GuardResult {
   pass: boolean;
   failures: string[];
@@ -10,8 +12,6 @@ const REQUIRED_SECTIONS = {
   // Tone change: messages only
   drafts: ["보낼 메시지"],
 };
-
-const FORBIDDEN_WORDS = ["죽음을 맞이", "파멸", "절망적", "최악의"];
 
 export function validateResponse(raw: string, mode: "full" | "summary" | "drafts" = "full"): GuardResult {
   const failures: string[] = [];
@@ -29,11 +29,7 @@ export function validateResponse(raw: string, mode: "full" | "summary" | "drafts
     failures.push("too_long");
   }
 
-  for (const word of FORBIDDEN_WORDS) {
-    if (raw.includes(word)) {
-      failures.push(`forbidden_word:${word}`);
-    }
-  }
+  failures.push(...forbiddenWordsIn(raw).map((word) => `forbidden_word:${word}`));
 
   return { pass: failures.length === 0, failures };
 }

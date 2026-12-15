@@ -1,5 +1,5 @@
-// Builds the card images the web app ships.
-// Source: full-size design PNGs in docs/design/stitch/cards (848x1264).
+// Builds the card and mascot images the web app ships.
+// Source: full-size design PNGs in docs/design/stitch/cards (848x1264) and docs/design/stitch/mascot.
 // Output: one WebP per card in apps/web/src/assets/cards, sized for the largest
 // on-screen slot (~120 CSS px wide) at 3x DPR.
 // Usage: node scripts/build-card-images.mjs
@@ -29,3 +29,13 @@ for (const file of files) {
   console.log(`${file}: ${a} -> ${b} bytes`);
 }
 console.log(`${files.length} files: ${before} -> ${after} bytes`);
+
+// Mascots: shown up to 160 CSS px wide (3x DPR).
+for (const name of ["mascot-idle", "mascot-wait"]) {
+  const out = path.join(root, "apps/web/src/assets/mascot", `${name}.webp`);
+  await sharp(path.join(root, "docs/design/stitch/mascot", `${name}.png`))
+    .resize({ width: 480, withoutEnlargement: true })
+    .webp({ quality: QUALITY, effort: 6 })
+    .toFile(out);
+  console.log(`${name}.webp: ${(await stat(out)).size} bytes`);
+}

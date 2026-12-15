@@ -42,6 +42,7 @@ const MODES: readonly InterpretMode[] = ["full", "summary", "drafts"];
 const TONES = ["casual", "polite", "emoji"] as const;
 
 import { contextChipsFor, hasContactInfo } from "./contextChips.ts";
+import { crisisKind } from "./safety.ts";
 
 const STEMS = ["갑", "을", "병", "정", "무", "기", "경", "신", "임", "계"];
 const TEN_GODS = ["비견", "겁재", "식신", "상관", "편재", "정재", "편관", "정관", "편인", "정인"];
@@ -148,6 +149,11 @@ export function validateReadingRequest(body: unknown, known: KnownIds): Validati
     };
     if (!cleanContext.situation && !cleanContext.want) cleanContext = undefined;
   }
+
+  // The app stops these before sending; this covers direct calls to the server.
+  const freeText = [cleanConcern, cleanLast, cleanContext?.detail, prev?.note].filter((t) => t !== undefined);
+  if (freeText.some((t) => crisisKind(t))) return { ok: false, error: "safety_stop" };
+  if (freeText.some(hasContactInfo)) return { ok: false, error: "contact info not allowed" };
 
   return {
     ok: true,
@@ -289,7 +295,8 @@ export function createRateLimiter(options: RateLimiterOptions) {
 // docs/renewal/2026-12-14/08-infra-costs.md section 6.
 export const RATE_LIMIT = { capacity: 3, refillPerSec: 0.3 };
 
+// Cloudflare sets cf-connecting-ip itself; the first x-forwarded-for entry can be written by the client.
 export function clientIp(headers: Headers): string {
   const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || headers.get("cf-connecting-ip") || headers.get("x-real-ip") || "unknown";
+  return headers.get("cf-connecting-ip") || forwarded || headers.get("x-real-ip") || "unknown";
 }
