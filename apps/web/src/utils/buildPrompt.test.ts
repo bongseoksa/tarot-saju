@@ -144,3 +144,18 @@ describe("previous check-in context", () => {
     expect(buildPrompt(req, TAROT_CARDS, THREE_CARD_SPREAD)).not.toContain("## 지난번 이야기");
   });
 });
+
+describe("concern line", () => {
+  it("uses the concern for the opening and the action only", () => {
+    const prompt = buildPrompt({ themeId: THEMES[0].id, cards: sampleCards, mode: "summary", concern: "야근이 많아 지침" }, TAROT_CARDS, THREE_CARD_SPREAD);
+    expect(prompt).toContain("## 요즘 걸리는 것");
+    expect(prompt).toContain("야근이 많아 지침");
+    expect(prompt).toContain("지금 할 행동");
+  });
+  it("forbids generic filler when following up a check-in", () => {
+    const previous = { action: "차 마시기", status: "failed" as const, note: "야근 때문에 시간이 없었어요" };
+    const prompt = buildPrompt({ themeId: THEMES[0].id, cards: sampleCards, mode: "summary", previous }, TAROT_CARDS, THREE_CARD_SPREAD);
+    expect(prompt).toContain("후기를 짧게 인용");
+    expect(prompt).toContain("아무에게나 해당하는");
+  });
+});

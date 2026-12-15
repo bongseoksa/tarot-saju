@@ -33,6 +33,19 @@ describe("Edge Function shared module", () => {
     }
   });
 
+  it("builds the same follow-up prompt with concern and previous check-in", () => {
+    const request = {
+      themeId: THEMES[0].id,
+      cards,
+      mode: "summary" as const,
+      concern: "야근이 많아 지침",
+      previous: { action: "차 마시기", status: "failed" as const, note: "시간이 없었어요" },
+    };
+    expect(edge.buildPrompt(request, edge.TAROT_CARDS, edge.THREE_CARD_SPREAD)).toBe(
+      buildPrompt(request, TAROT_CARDS, THREE_CARD_SPREAD),
+    );
+  });
+
   it("guards a summary response the same way as packages/shared", () => {
     expect(edge.validateResponse(SUMMARY_TEXT, "summary")).toEqual(
       validateResponse(SUMMARY_TEXT, "summary"),
@@ -74,5 +87,7 @@ describe("local proxy previous context", () => {
     expect(proxy).toContain("## 지난번 이야기");
     expect(proxy).toContain("buildPreviousSection(request.previous)");
     expect(proxy).toMatch(/localBuildPrompt\(\{[^}]*previous/);
+    expect(proxy).toContain("buildConcernSection(request.concern)");
+    expect(proxy).toContain("후기를 짧게 인용");
   });
 });

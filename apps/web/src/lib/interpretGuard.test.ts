@@ -194,3 +194,17 @@ describe("previous check-in field", () => {
     expect(validateReadingRequest({ ...base, previous: { action: "가".repeat(81), status: "done", note: "" } }, known).ok).toBe(false);
   });
 });
+
+describe("concern field", () => {
+  const base = { themeId: known.themeIds[0], cards: goodCards, mode: "summary" };
+  it("accepts a trimmed concern up to 60 chars", () => {
+    const r = validateReadingRequest({ ...base, concern: "  야근이 많아 지침  " }, known);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.value.concern).toBe("야근이 많아 지침");
+  });
+  it("drops an empty concern and rejects one over 60 chars", () => {
+    const r = validateReadingRequest({ ...base, concern: "   " }, known);
+    expect(r.ok && r.value.concern).toBeFalsy();
+    expect(validateReadingRequest({ ...base, concern: "가".repeat(61) }, known).ok).toBe(false);
+  });
+});

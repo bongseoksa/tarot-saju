@@ -70,3 +70,13 @@ describe("clearDraw", () => {
     useReadingStore.getState().reset();
   });
 });
+
+describe("concern", () => {
+  it("keeps the concern for the reading and clears it on reset", () => {
+    useReadingStore.getState().setTheme("daily-today");
+    useReadingStore.getState().setConcern("야근이 많아 지침");
+    expect(useReadingStore.getState().concern).toBe("야근이 많아 지침");
+    useReadingStore.getState().reset();
+    expect(useReadingStore.getState().concern).toBe("");
+  });
+});

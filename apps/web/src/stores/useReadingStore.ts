@@ -7,6 +7,9 @@ interface ReadingState {
   // Snapshot of the last check-in, sent with the next reading so it can follow up.
   previous: PreviousCheckin | null;
   setPrevious: (previous: PreviousCheckin | null) => void;
+  // Optional one-line worry, used only for the opening and the suggested action.
+  concern: string;
+  setConcern: (concern: string) => void;
   setTheme: (themeId: string) => void;
   addCard: (card: DrawnCard) => void;
   removeLastCard: () => void;
@@ -20,7 +23,9 @@ export const useReadingStore = create<ReadingState>((set) => ({
   cards: [],
   previous: null,
   setPrevious: (previous) => set({ previous }),
-  setTheme: (themeId) => set({ themeId, cards: [] }),
+  concern: "",
+  setConcern: (concern) => set({ concern }),
+  setTheme: (themeId) => set({ themeId, cards: [], concern: "" }),
   addCard: (card) =>
     set((state) => {
       if (state.cards.length >= 3) return state;
@@ -28,6 +33,6 @@ export const useReadingStore = create<ReadingState>((set) => ({
     }),
   removeLastCard: () =>
     set((state) => ({ cards: state.cards.slice(0, -1) })),
-  reset: () => set({ themeId: null, cards: [], previous: null }),
+  reset: () => set({ themeId: null, cards: [], previous: null, concern: "" }),
   clearDraw: () => set({ themeId: null, cards: [] }),
 }));

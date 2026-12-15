@@ -34,9 +34,9 @@ export default function ResultPage() {
   const { resultId } = useParams<{ resultId: string }>();
   // Snapshot the reading on mount: ReadingPage resets the store when it unmounts,
   // which happens right after it navigates here.
-  const [{ themeId, cards, previous }] = useState(() => {
-    const { themeId: id, cards: drawn, previous: prev } = useReadingStore.getState();
-    return { themeId: id, cards: drawn, previous: prev };
+  const [{ themeId, cards, previous, concern }] = useState(() => {
+    const { themeId: id, cards: drawn, previous: prev, concern: worry } = useReadingStore.getState();
+    return { themeId: id, cards: drawn, previous: prev, concern: worry };
   });
   const addResult = useHistoryStore((s) => s.addResult);
   const storedResult = useHistoryStore((s) => s.getResult(resultId ?? ""));
@@ -88,6 +88,7 @@ export default function ResultPage() {
     enabled: isLive && !!theme && cards.length >= 3,
     fallback: { advice: buildStaticSummary(entries), summary: buildStaticOneLiner(entries) },
     previous: previous ?? undefined,
+    concern: concern || undefined,
   });
   const isStreaming = isLive && (stream.status === "connecting" || stream.status === "streaming");
 
@@ -157,6 +158,7 @@ export default function ResultPage() {
       interpretation,
       summary,
       action: stream.action ?? undefined,
+      ...(concern ? { concern } : {}),
       createdAt: new Date().toISOString(),
     });
     // The follow-up has been asked; do not carry the snapshot into the next reading.

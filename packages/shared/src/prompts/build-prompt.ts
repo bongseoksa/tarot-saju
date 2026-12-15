@@ -16,13 +16,22 @@ const CATEGORY_LABELS: Record<string, string> = {
 // Context from the user's last check-in, so the advice can pick up where they left off.
 const CHECKIN_LABELS = { done: "됐어요", failed: "안 됐어요", skipped: "안 해봤어요" } as const;
 
+export function buildConcernSection(concern?: string): string {
+  if (!concern) return "";
+  return `## 요즘 걸리는 것
+- ${concern}
+종합 조언의 첫 문장에서 이 상황을 한 번 짚어 공감하고, "지금 할 행동"은 이 상황 안에서 오늘 할 수 있는 크기로 쓰세요(상황을 나타내는 단어를 행동 문장에 넣으세요). 카드 해석을 질문에 대한 답처럼 바꾸지는 마세요.
+
+`;
+}
+
 export function buildPreviousSection(previous?: PreviousCheckin): string {
   if (!previous) return "";
   return `## 지난번 이야기
 - 지난번 행동: ${previous.action}
 - 결과: ${CHECKIN_LABELS[previous.status]}
 - 후기: ${previous.note || "(없음)"}
-종합 조언의 첫 문장은 반드시 지난번 결과를 짚는 말로 시작하세요(예: "지난번엔 ~"). 결과가 안 됐어요나 안 해봤어요면 이번 행동은 더 작고 쉬운 것으로 제안하세요.
+종합 조언의 첫 문장은 후기를 짧게 인용해 지난번 결과를 짚으세요(예: "야근 때문에 시간이 없었다고 하셨죠"). 아무에게나 해당하는 칭찬이나 일반론(예: "소중한 선택들을 내려오셨습니다", "당신은 충분히 잘하고 있어요")은 쓰지 마세요. 결과가 안 됐어요나 안 해봤어요면 이번 행동은 시간이나 크기를 줄이고, 줄인 이유를 한 문장으로 말하세요.
 
 `;
 }
@@ -66,5 +75,5 @@ export function buildPrompt(
 
 
   // "summary" mode asks only for the overall advice; per-position text is built statically on the client.
-  return `${basePrompt}${buildPreviousSection(request.previous)}${request.mode === "summary" ? SUMMARY_FORMAT : THREE_CARD_FORMAT}`;
+  return `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${request.mode === "summary" ? SUMMARY_FORMAT : THREE_CARD_FORMAT}`;
 }

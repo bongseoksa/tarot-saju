@@ -27,6 +27,7 @@ export interface UseSummaryStreamParams {
   apiUrl?: string;
   // Last check-in snapshot; read once per request so it never triggers a re-request.
   previous?: PreviousCheckin;
+  concern?: string;
 }
 
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -41,7 +42,7 @@ export function extractAdvice(text: string): string {
 }
 
 export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
-  const { themeId, cards, enabled, timeoutMs = DEFAULT_TIMEOUT_MS, apiUrl, previous } = params;
+  const { themeId, cards, enabled, timeoutMs = DEFAULT_TIMEOUT_MS, apiUrl, previous, concern } = params;
   const [state, setState] = useState<SummaryState>(IDLE);
 
   // Callers may pass new objects every render: keep the latest values in refs and
@@ -53,6 +54,8 @@ export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
   const cardsKey = JSON.stringify(cards);
   const previousRef = useRef(previous);
   previousRef.current = previous;
+  const concernRef = useRef(concern);
+  concernRef.current = concern;
 
   useEffect(() => {
     if (!enabled) {
@@ -87,6 +90,7 @@ export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
       cards: cardsRef.current,
       mode: "summary" as const,
       ...(previousRef.current ? { previous: previousRef.current } : {}),
+      ...(concernRef.current ? { concern: concernRef.current } : {}),
     };
 
     const abort = new AbortController();

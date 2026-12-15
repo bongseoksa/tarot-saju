@@ -20,6 +20,7 @@ export interface ValidReadingRequest {
   cards: ValidCard[];
   mode: InterpretMode;
   previous?: { action: string; status: "done" | "failed" | "skipped"; note: string };
+  concern?: string;
 }
 
 export type ValidationResult =
@@ -36,7 +37,7 @@ const MODES: readonly InterpretMode[] = ["full", "summary"];
 
 export function validateReadingRequest(body: unknown, known: KnownIds): ValidationResult {
   if (typeof body !== "object" || body === null) return { ok: false, error: "body must be an object" };
-  const { themeId, cards, mode, previous } = body as Record<string, unknown>;
+  const { themeId, cards, mode, previous, concern } = body as Record<string, unknown>;
 
   if (typeof themeId !== "string" || !known.themeIds.includes(themeId)) {
     return { ok: false, error: "unknown themeId" };
@@ -80,9 +81,23 @@ export function validateReadingRequest(body: unknown, known: KnownIds): Validati
     prev = { action: p.action as string, status: p.status as "done" | "failed" | "skipped", note: p.note as string };
   }
 
+  let cleanConcern: string | undefined;
+  if (concern !== undefined) {
+    if (typeof concern !== "string") return { ok: false, error: "invalid concern" };
+    const trimmed = concern.trim();
+    if (trimmed.length > 60) return { ok: false, error: "invalid concern" };
+    cleanConcern = trimmed === "" ? undefined : trimmed;
+  }
+
   return {
     ok: true,
-    value: { themeId, cards: clean, mode: (mode as InterpretMode | undefined) ?? "full", ...(prev ? { previous: prev } : {}) },
+    value: {
+      themeId,
+      cards: clean,
+      mode: (mode as InterpretMode | undefined) ?? "full",
+      ...(prev ? { previous: prev } : {}),
+      ...(cleanConcern ? { concern: cleanConcern } : {}),
+    },
   };
 }
 

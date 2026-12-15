@@ -6,6 +6,7 @@ export interface InterpretRequest {
   cards: DrawnCard[];
   mode?: "full" | "summary";
   previous?: PreviousCheckin;
+  concern?: string;
 }
 
 /** SSE event type */

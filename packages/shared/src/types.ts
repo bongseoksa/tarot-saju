@@ -50,6 +50,7 @@ export interface ReadingRequest {
   cards: DrawnCard[];
   mode?: "full" | "summary";
   previous?: PreviousCheckin;
+  concern?: string;
 }
 
 export interface DrawnCard {
@@ -78,6 +79,7 @@ export interface ReadingResult {
   };
   previousId?: string;
   createdAt: string;
+  concern?: string;
 }
 
 export interface PendingSession {
