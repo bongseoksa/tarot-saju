@@ -163,3 +163,10 @@ describe("loop-8 distinct drafts", () => {
     expect(validateResponse(raw, "drafts").pass).toBe(true);
   });
 });
+
+describe("drafts without a heading", () => {
+  it("reads labelled lines when the model skips the heading", () => {
+    const raw = "가볍게: 바쁘시구나, 고생 많으세요!\n보통: 여유 생기면 맛있는 거 먹으러 가요.\n솔직하게: 마음 편할 때 연락 주실 수 있을까요?";
+    expect(parseResponse(raw).drafts).toEqual({ light: "바쁘시구나, 고생 많으세요!", normal: "여유 생기면 맛있는 거 먹으러 가요.", honest: "마음 편할 때 연락 주실 수 있을까요?" });
+  });
+});

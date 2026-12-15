@@ -58,7 +58,9 @@ export function parseResponse(raw: string, opts: ParseOptions = {}): ParsedRespo
     action = rows[0];
   }
 
-  const draftMatch = raw.match(DRAFT_SECTION);
+  // A drafts-only reply may skip the heading and start at the labelled lines.
+  const bare = /^\s*가볍게:/.test(raw) ? `### 보낼 메시지\n${raw}` : raw;
+  const draftMatch = bare.match(DRAFT_SECTION);
   const draftRows = draftMatch ? draftMatch[1].split("\n").map((r) => r.trim()).filter(Boolean) : [];
   const draftLine = (label: string) => {
     const row = draftRows.find((r) => r.startsWith(label));
@@ -82,7 +84,7 @@ export function parseResponse(raw: string, opts: ParseOptions = {}): ParsedRespo
   const interpretation = raw
     .replace(/###\s*한줄 요약\s*\n.+/, "")
     .replace(ACTION_SECTION, "")
-    .replace(DRAFT_SECTION, "")
+    .replace(DRAFT_SECTION, "").replace(/^\s*가볍게:[\s\S]*$/, "")
     .trim();
 
   return { interpretation, summary, action, actions, drafts };

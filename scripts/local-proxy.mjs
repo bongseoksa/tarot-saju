@@ -237,7 +237,9 @@ function parseResponse(raw, opts = {}) {
   } else if (rows[0] && isSafeAction(rows[0])) {
     action = rows[0];
   }
-  const draftMatch = raw.match(DRAFT_SECTION);
+  // A drafts-only reply may skip the heading and start at the labelled lines.
+  const bare = /^\s*가볍게:/.test(raw) ? `### 보낼 메시지\n${raw}` : raw;
+  const draftMatch = bare.match(DRAFT_SECTION);
   const draftRows = draftMatch ? draftMatch[1].split("\n").map((r) => r.trim()).filter(Boolean) : [];
   const draftLine = (label) => {
     const row = draftRows.find((r) => r.startsWith(label));
@@ -253,7 +255,7 @@ function parseResponse(raw, opts = {}) {
     return text;
   };
   const drafts = draftMatch ? { light: distinct(draftLine("가볍게:")), normal: distinct(draftLine("보통:")), honest: distinct(draftLine("솔직하게:")) } : null;
-  const interpretation = raw.replace(/###\s*한줄 요약\s*\n.+/, "").replace(ACTION_SECTION, "").replace(DRAFT_SECTION, "").trim();
+  const interpretation = raw.replace(/###\s*한줄 요약\s*\n.+/, "").replace(ACTION_SECTION, "").replace(DRAFT_SECTION, "").replace(/^\s*가볍게:[\s\S]*$/, "").trim();
   return { interpretation, summary, action, actions, drafts };
 }
 
