@@ -80,3 +80,14 @@ describe("concern", () => {
     expect(useReadingStore.getState().concern).toBe("");
   });
 });
+
+describe("last message", () => {
+  it("is kept until the theme changes", () => {
+    useReadingStore.getState().setTheme("love-heart");
+    useReadingStore.getState().setLastMessage("요즘 바빠");
+    useReadingStore.getState().clearDraw();
+    expect(useReadingStore.getState().lastMessage).toBe("요즘 바빠");
+    useReadingStore.getState().setTheme("love-new");
+    expect(useReadingStore.getState().lastMessage).toBe("");
+  });
+});

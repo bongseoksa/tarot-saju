@@ -7,7 +7,7 @@
  * Keep to erasable TypeScript syntax (no enums, namespaces or parameter properties).
  */
 
-export type InterpretMode = "full" | "summary";
+export type InterpretMode = "full" | "summary" | "drafts";
 
 export interface ValidCard {
   cardId: number;
@@ -21,6 +21,8 @@ export interface ValidReadingRequest {
   mode: InterpretMode;
   previous?: { action: string; status: "done" | "failed" | "skipped"; note: string; reason?: "fear" | "time" | "effort" | "unsure" };
   concern?: string;
+  tone?: "casual" | "polite" | "emoji";
+  lastMessage?: string;
 }
 
 export type ValidationResult =
@@ -33,11 +35,12 @@ export interface KnownIds {
 }
 
 const CARD_COUNT = 3;
-const MODES: readonly InterpretMode[] = ["full", "summary"];
+const MODES: readonly InterpretMode[] = ["full", "summary", "drafts"];
+const TONES = ["casual", "polite", "emoji"] as const;
 
 export function validateReadingRequest(body: unknown, known: KnownIds): ValidationResult {
   if (typeof body !== "object" || body === null) return { ok: false, error: "body must be an object" };
-  const { themeId, cards, mode, previous, concern } = body as Record<string, unknown>;
+  const { themeId, cards, mode, previous, concern, tone, lastMessage } = body as Record<string, unknown>;
 
   if (typeof themeId !== "string" || !known.themeIds.includes(themeId)) {
     return { ok: false, error: "unknown themeId" };
@@ -94,6 +97,17 @@ export function validateReadingRequest(body: unknown, known: KnownIds): Validati
     if (trimmed.length > 60) return { ok: false, error: "invalid concern" };
     cleanConcern = trimmed === "" ? undefined : trimmed;
   }
+  // Message drafts: tone and the other person's last message
+  if (tone !== undefined && !TONES.includes(tone as (typeof TONES)[number])) {
+    return { ok: false, error: "invalid tone" };
+  }
+  let cleanLast: string | undefined;
+  if (lastMessage !== undefined) {
+    if (typeof lastMessage !== "string") return { ok: false, error: "invalid lastMessage" };
+    const trimmed = lastMessage.trim();
+    if (trimmed.length > 60) return { ok: false, error: "invalid lastMessage" };
+    cleanLast = trimmed === "" ? undefined : trimmed;
+  }
 
   return {
     ok: true,
@@ -103,6 +117,8 @@ export function validateReadingRequest(body: unknown, known: KnownIds): Validati
       mode: (mode as InterpretMode | undefined) ?? "full",
       ...(prev ? { previous: prev } : {}),
       ...(cleanConcern ? { concern: cleanConcern } : {}),
+      ...(tone ? { tone: tone as (typeof TONES)[number] } : {}),
+      ...(cleanLast ? { lastMessage: cleanLast } : {}),
     },
   };
 }
@@ -178,7 +194,7 @@ export async function fetchWithTimeout(
 
 // Korean text runs about 1 token per 1-2 characters. Summary asks for 250-350 chars,
 // full for 300-1200 chars; the caps leave headroom for headings without allowing runaways.
-const MAX_OUTPUT_TOKENS: Record<InterpretMode, number> = { summary: 600, full: 1600 };
+const MAX_OUTPUT_TOKENS: Record<InterpretMode, number> = { summary: 600, full: 1600, drafts: 300 };
 
 export function maxOutputTokens(mode: InterpretMode): number {
   return MAX_OUTPUT_TOKENS[mode];

@@ -10,6 +10,9 @@ interface ReadingState {
   // Optional one-line worry, used only for the opening and the suggested action.
   concern: string;
   setConcern: (concern: string) => void;
+  // What the other person last said (love themes, optional).
+  lastMessage: string;
+  setLastMessage: (lastMessage: string) => void;
   setTheme: (themeId: string) => void;
   addCard: (card: DrawnCard) => void;
   removeLastCard: () => void;
@@ -25,7 +28,9 @@ export const useReadingStore = create<ReadingState>((set) => ({
   setPrevious: (previous) => set({ previous }),
   concern: "",
   setConcern: (concern) => set({ concern }),
-  setTheme: (themeId) => set({ themeId, cards: [], concern: "" }),
+  lastMessage: "",
+  setLastMessage: (lastMessage) => set({ lastMessage }),
+  setTheme: (themeId) => set({ themeId, cards: [], concern: "", lastMessage: "" }),
   addCard: (card) =>
     set((state) => {
       if (state.cards.length >= 3) return state;
@@ -33,6 +38,6 @@ export const useReadingStore = create<ReadingState>((set) => ({
     }),
   removeLastCard: () =>
     set((state) => ({ cards: state.cards.slice(0, -1) })),
-  reset: () => set({ themeId: null, cards: [], previous: null, concern: "" }),
+  reset: () => set({ themeId: null, cards: [], previous: null, concern: "", lastMessage: "" }),
   clearDraw: () => set({ themeId: null, cards: [] }),
 }));

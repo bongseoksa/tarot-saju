@@ -140,7 +140,9 @@ const DRAFT_FORMAT = `
 가볍게: (부담 없이 보낼 수 있는 한두 문장)
 보통: (안부와 함께 다음 만남이나 대화를 제안하는 한두 문장)
 솔직하게: (마음을 조금 더 드러내는 한두 문장)
-- 세 메시지는 카톡으로 바로 보낼 수 있는 반말이나 해요체 대화 문장으로, 각 60자 이내. 카드나 타로 이야기는 넣지 마세요.
+- 세 메시지는 카톡으로 바로 보낼 수 있는 대화 문장으로, 각 60자 이내. 카드나 타로 이야기는 넣지 마세요.
+- 세 메시지는 첫 단어가 모두 달라야 하고, 길이도 짧은 것, 중간, 긴 것으로 다르게 쓰세요. 셋 중 하나만 질문으로 끝내세요.
+- "갑자기 생각나서", "잘 지내" 같은 흔한 안부 문구로 시작하지 마세요.
 - 미래 자리 카드의 분위기가 셋 중 어느 쪽에 가까운지에 따라 그 메시지를 가장 자연스럽게 쓰세요.`;
 
 const CATEGORY_LABELS = { daily: "일상", love: "연애", career: "직장", wealth: "재물", study: "학업", general: "일반" };
@@ -175,6 +177,16 @@ ${previous.reason ? `- 막힌 이유: ${REASON_RULES[previous.reason].label}\n- 
 `;
 }
 
+const TONE_RULES = {
+  casual: "세 메시지 모두 친구에게 쓰는 반말로 쓰세요.",
+  polite: "세 메시지 모두 부드러운 존댓말(해요체)로 쓰세요.",
+  emoji: "세 메시지 모두 반말로, 문장마다 이모티콘이나 ㅎㅎ, ㅋㅋ 같은 표현을 넣어 쓰세요.",
+};
+function buildDraftContext(tone, lastMessage) {
+  const lines = [`## 메시지 조건\n- ${TONE_RULES[tone ?? "casual"]}`];
+  if (lastMessage) lines.push(`- 상대가 마지막으로 보낸 말: "${lastMessage}"\n- 세 메시지는 모두 이 말에 직접 답하는 문장이어야 합니다.`);
+  return `${lines.join("\n")}\n\n`;
+}
 function localBuildPrompt(request) {
   const theme = THEMES.find((t) => t.id === request.themeId);
   if (!theme) throw new Error(`Unknown themeId: ${request.themeId}`);
@@ -188,7 +200,11 @@ function localBuildPrompt(request) {
     return `### ${position.label}\n- 카드: ${card.nameKo} (${card.name})\n- 방향: ${direction}\n- 키워드: ${meaning}\n- 설명: ${card.description}${contextHint ? `\n- 맥락 힌트: ${contextHint}` : ""}`;
   }).filter(Boolean).join("\n\n");
   const category = CATEGORY_LABELS[theme.category] ?? theme.category;
-  return `${SYSTEM_PROMPT}\n\n## 뽑힌 카드\n\n${cardBlocks}\n\n## 질문\n- 카테고리: ${category}\n- 질문: ${theme.description}\n\n${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${request.mode === "summary" ? SUMMARY_FORMAT + (theme.category === "love" ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
+  const basePrompt = `${SYSTEM_PROMPT}\n\n## 뽑힌 카드\n\n${cardBlocks}\n\n## 질문\n- 카테고리: ${category}\n- 질문: ${theme.description}\n\n`;
+  const isLove = theme.category === "love";
+  const draftContext = isLove ? buildDraftContext(request.tone, request.lastMessage) : "";
+  if (request.mode === "drafts") return `${basePrompt}${buildConcernSection(request.concern)}${draftContext}${DRAFT_FORMAT.trimStart()}`;
+  return `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${request.mode === "summary" ? draftContext + SUMMARY_FORMAT + (isLove ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
 }
 
 const UNSAFE_ACTION_WORDS = ["SNS", "프로필", "몰래", "염탐", "감시", "빌리", "결제", "대출", "술", "굶"];
@@ -225,7 +241,15 @@ function parseResponse(raw, opts = {}) {
     const text = row ? row.slice(label.length).trim() : "";
     return text || null;
   };
-  const drafts = draftMatch ? { light: draftLine("가볍게:"), normal: draftLine("보통:"), honest: draftLine("솔직하게:") } : null;
+  const seen = new Set();
+  const distinct = (text) => {
+    if (!text) return null;
+    const word = text.split(/[\s?!.,]/)[0];
+    if (seen.has(word)) return null;
+    seen.add(word);
+    return text;
+  };
+  const drafts = draftMatch ? { light: distinct(draftLine("가볍게:")), normal: distinct(draftLine("보통:")), honest: distinct(draftLine("솔직하게:")) } : null;
   const interpretation = raw.replace(/###\s*한줄 요약\s*\n.+/, "").replace(ACTION_SECTION, "").replace(DRAFT_SECTION, "").trim();
   return { interpretation, summary, action, actions, drafts };
 }
@@ -267,9 +291,9 @@ const server = http.createServer(async (req, res) => {
       sendJson(400, { error: `Invalid request: ${checked.error}` });
       return;
     }
-    const { themeId, cards, mode, previous, concern } = checked.value;
+    const { themeId, cards, mode, previous, concern, tone, lastMessage } = checked.value;
 
-    const prompt = localBuildPrompt({ themeId, cards, mode, previous, concern });
+    const prompt = localBuildPrompt({ themeId, cards, mode, previous, concern, tone, lastMessage });
     console.log(`[proxy] mode=${mode ?? "full"}, themeId=${themeId}, cards=${cards.map(c=>c.cardId).join(",")}`);
 
     let upstream;

@@ -26,3 +26,15 @@ describe("ReadingPage concern input", () => {
     expect(useReadingStore.getState().concern).toBe("야근이 많아 지침");
   });
 });
+
+describe("ReadingPage last message (love themes)", () => {
+  it("offers the last-message line only on love themes", async () => {
+    const { render, screen, fireEvent } = await import("@testing-library/react");
+    const { MemoryRouter, Routes, Route } = await import("react-router");
+    const { default: Page } = await import("@/pages/ReadingPage");
+    const { useReadingStore } = await import("@/stores/useReadingStore");
+    render(<MemoryRouter initialEntries={["/reading/love-heart"]}><Routes><Route path="/reading/:themeId" element={<Page />} /></Routes></MemoryRouter>);
+    fireEvent.change(screen.getByPlaceholderText("상대가 마지막으로 보낸 말 (선택)"), { target: { value: "요즘 바빠ㅠ" } });
+    expect(useReadingStore.getState().lastMessage).toBe("요즘 바빠ㅠ");
+  });
+});

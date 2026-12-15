@@ -9,6 +9,7 @@ export type {
   PendingSession,
   PreviousCheckin,
   BlockReason,
+  DraftTone,
 } from "@shared/types";
 
 export { THEMES } from "@shared/data/themes";

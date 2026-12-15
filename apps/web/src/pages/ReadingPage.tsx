@@ -11,7 +11,7 @@ import { nextReadingIndex, shouldShowInterstitial } from "@/lib/adPolicy";
 export default function ReadingPage() {
   const { themeId } = useParams<{ themeId: string }>();
   const navigate = useNavigate();
-  const { cards, setTheme, addCard, clearDraw, concern, setConcern } = useReadingStore();
+  const { cards, setTheme, addCard, clearDraw, concern, setConcern, lastMessage, setLastMessage } = useReadingStore();
 
   const theme = THEMES.find((t) => t.id === themeId);
   // Shuffle once per visit so a spot on the grid does not map to a fixed card.
@@ -81,6 +81,16 @@ export default function ReadingPage() {
           placeholder="요즘 걸리는 게 있나요? (선택)"
           className="w-full rounded-xl border border-outline-variant bg-transparent px-3 py-2.5 text-sm"
         />
+        {/* Love themes: the messages answer what the other person last said */}
+        {theme.category === "love" && (
+          <input
+            value={lastMessage}
+            onChange={(e) => setLastMessage(e.target.value)}
+            maxLength={60}
+            placeholder="상대가 마지막으로 보낸 말 (선택)"
+            className="mt-2 w-full rounded-xl border border-outline-variant bg-transparent px-3 py-2.5 text-sm"
+          />
+        )}
         <p className="mt-1.5 text-xs text-on-surface-variant">
           적은 내용은 해석을 만드는 데만 쓰이고 기록은 이 기기에만 남아요. 이름이나 연락처는 적지 마세요.
         </p>

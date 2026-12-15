@@ -14,6 +14,7 @@ import { track } from "@/lib/analytics";
 import InterstitialSlot from "@/components/ads/InterstitialSlot";
 import BannerSlot from "@/components/ads/BannerSlot";
 import { useSummaryStream } from "@/hooks/useSummaryStream";
+import { useDraftTone } from "@/hooks/useDraftTone";
 import { DISCLOSURE } from "@/lib/disclosure";
 import { buildStaticOneLiner, buildStaticPosition, buildStaticSummary } from "@/lib/staticReading";
 
@@ -39,9 +40,9 @@ export default function ResultPage() {
   const { resultId } = useParams<{ resultId: string }>();
   // Snapshot the reading on mount: ReadingPage resets the store when it unmounts,
   // which happens right after it navigates here.
-  const [{ themeId, cards, previous, concern }] = useState(() => {
-    const { themeId: id, cards: drawn, previous: prev, concern: worry } = useReadingStore.getState();
-    return { themeId: id, cards: drawn, previous: prev, concern: worry };
+  const [{ themeId, cards, previous, concern, lastMessage }] = useState(() => {
+    const { themeId: id, cards: drawn, previous: prev, concern: worry, lastMessage: last } = useReadingStore.getState();
+    return { themeId: id, cards: drawn, previous: prev, concern: worry, lastMessage: last };
   });
   const addResult = useHistoryStore((s) => s.addResult);
   const storedResult = useHistoryStore((s) => s.getResult(resultId ?? ""));
@@ -94,6 +95,15 @@ export default function ResultPage() {
     fallback: { advice: buildStaticSummary(entries), summary: buildStaticOneLiner(entries) },
     previous: previous ?? undefined,
     concern: concern || undefined,
+    lastMessage: lastMessage || undefined,
+  });
+  // Message drafts can be re-asked in another tone without regenerating the advice.
+  const draftTone = useDraftTone({
+    themeId,
+    cards,
+    initial: isLive ? stream.drafts : storedResult?.drafts,
+    concern: concern || undefined,
+    lastMessage: lastMessage || undefined,
   });
   const isStreaming = isLive && (stream.status === "connecting" || stream.status === "streaming");
 
@@ -264,12 +274,15 @@ export default function ResultPage() {
           </section>
         )
       )}
-      {(() => {
-        const drafts = isLive ? stream.drafts : storedResult?.drafts;
-        return drafts && resultId ? (
-          <MessageDrafts drafts={drafts} onSent={(tone) => useHistoryStore.getState().setSentTone(resultId, tone)} />
-        ) : null;
-      })()}
+      {draftTone.drafts && resultId && (
+        <MessageDrafts
+          drafts={draftTone.drafts}
+          onSent={(tone) => useHistoryStore.getState().setSentTone(resultId, tone)}
+          tone={draftTone.tone}
+          onTone={isLive ? draftTone.changeTone : undefined}
+          loading={draftTone.loading}
+        />
+      )}
       {action && !isLive && resultId && (
         <CheckinCard
           initial={storedResult?.checkin}

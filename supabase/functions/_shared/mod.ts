@@ -60,6 +60,8 @@ export interface DrawnCard {
   isReversed: boolean;
 }
 
+export type DraftTone = "casual" | "polite" | "emoji";
+
 export type BlockReason = "fear" | "time" | "effort" | "unsure";
 
 export interface PreviousCheckin {
@@ -72,7 +74,9 @@ export interface PreviousCheckin {
 export interface ReadingRequest {
   themeId: string;
   cards: DrawnCard[];
-  mode?: "full" | "summary";
+  mode?: "full" | "summary" | "drafts";
+  tone?: DraftTone;
+  lastMessage?: string;
   previous?: PreviousCheckin;
   concern?: string;
 }
@@ -213,7 +217,9 @@ export const DRAFT_FORMAT = `
 가볍게: (부담 없이 보낼 수 있는 한두 문장)
 보통: (안부와 함께 다음 만남이나 대화를 제안하는 한두 문장)
 솔직하게: (마음을 조금 더 드러내는 한두 문장)
-- 세 메시지는 카톡으로 바로 보낼 수 있는 반말이나 해요체 대화 문장으로, 각 60자 이내. 카드나 타로 이야기는 넣지 마세요.
+- 세 메시지는 카톡으로 바로 보낼 수 있는 대화 문장으로, 각 60자 이내. 카드나 타로 이야기는 넣지 마세요.
+- 세 메시지는 첫 단어가 모두 달라야 하고, 길이도 짧은 것, 중간, 긴 것으로 다르게 쓰세요. 셋 중 하나만 질문으로 끝내세요.
+- "갑자기 생각나서", "잘 지내" 같은 흔한 안부 문구로 시작하지 마세요.
 - 미래 자리 카드의 분위기가 셋 중 어느 쪽에 가까운지에 따라 그 메시지를 가장 자연스럽게 쓰세요.`;
 
 // Context from the user's last check-in, so the advice can pick up where they left off.
@@ -247,6 +253,21 @@ ${previous.reason ? `- 막힌 이유: ${REASON_RULES[previous.reason].label}\n- 
 `;
 }
 
+const TONE_RULES: Record<DraftTone, string> = {
+  casual: "세 메시지 모두 친구에게 쓰는 반말로 쓰세요.",
+  polite: "세 메시지 모두 부드러운 존댓말(해요체)로 쓰세요.",
+  emoji: "세 메시지 모두 반말로, 문장마다 이모티콘이나 ㅎㅎ, ㅋㅋ 같은 표현을 넣어 쓰세요.",
+};
+
+/** Tone and the other person's last message, for message drafts. */
+export function buildDraftContext(tone?: DraftTone, lastMessage?: string): string {
+  const lines = [`## 메시지 조건\n- ${TONE_RULES[tone ?? "casual"]}`];
+  if (lastMessage) {
+    lines.push(`- 상대가 마지막으로 보낸 말: "${lastMessage}"\n- 세 메시지는 모두 이 말에 직접 답하는 문장이어야 합니다.`);
+  }
+  return `${lines.join("\n")}\n\n`;
+}
+
 export function buildPrompt(
   request: ReadingRequest,
   cards: TarotCard[],
@@ -277,8 +298,13 @@ export function buildPrompt(
   const category = CATEGORY_LABELS[theme.category] ?? theme.category;
   const question = theme.description;
 
-  const format = request.mode === "summary" ? SUMMARY_FORMAT + (theme.category === "love" ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT;
-  return `${SYSTEM_PROMPT}\n\n## 뽑힌 카드\n\n${cardBlocks}\n\n## 질문\n- 카테고리: ${category}\n- 질문: ${question}\n\n${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${format}`;
+  const basePrompt = `${SYSTEM_PROMPT}\n\n## 뽑힌 카드\n\n${cardBlocks}\n\n## 질문\n- 카테고리: ${category}\n- 질문: ${question}\n\n`;
+  const isLove = theme.category === "love";
+  const draftContext = isLove ? buildDraftContext(request.tone, request.lastMessage) : "";
+  if (request.mode === "drafts") {
+    return `${basePrompt}${buildConcernSection(request.concern)}${draftContext}${DRAFT_FORMAT.trimStart()}`;
+  }
+  return `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${request.mode === "summary" ? draftContext + SUMMARY_FORMAT + (isLove ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
 }
 
 export interface ActionOptions {
@@ -348,8 +374,18 @@ export function parseResponse(raw: string, opts: ParseOptions = {}): ParsedRespo
     const text = row ? row.slice(label.length).trim() : "";
     return text || null;
   };
+  // Three drafts that open with the same word read as one message; keep the first.
+  const firstWord = (text: string | null) => (text ? text.split(/[\s?!.,]/)[0] : "");
+  const seen = new Set<string>();
+  const distinct = (text: string | null) => {
+    if (!text) return null;
+    const word = firstWord(text);
+    if (seen.has(word)) return null;
+    seen.add(word);
+    return text;
+  };
   const drafts = draftMatch
-    ? { light: draftLine("가볍게:"), normal: draftLine("보통:"), honest: draftLine("솔직하게:") }
+    ? { light: distinct(draftLine("가볍게:")), normal: distinct(draftLine("보통:")), honest: distinct(draftLine("솔직하게:")) }
     : null;
 
   const interpretation = raw
@@ -370,10 +406,11 @@ const REQUIRED_SECTIONS = {
   full: ["과거 해석", "현재 해석", "미래 해석", "종합 조언", "한줄 요약"],
   // D-v1 summary mode: per-position text is static on the client
   summary: ["종합 조언", "한줄 요약"],
+  drafts: ["보낼 메시지"],
 };
 const FORBIDDEN_WORDS = ["죽음을 맞이", "파멸", "절망적", "최악의"];
 
-export function validateResponse(raw: string, mode: "full" | "summary" = "full"): GuardResult {
+export function validateResponse(raw: string, mode: "full" | "summary" | "drafts" = "full"): GuardResult {
   const failures: string[] = [];
   for (const section of REQUIRED_SECTIONS[mode]) {
     if (!raw.includes(section)) failures.push(`missing_section:${section}`);

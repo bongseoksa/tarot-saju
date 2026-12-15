@@ -217,3 +217,17 @@ describe("previous reason", () => {
     expect(validateReadingRequest({ ...base, previous: { action: "a", status: "failed", note: "", reason: "lazy" } }, known).ok).toBe(false);
   });
 });
+
+describe("loop-8 request fields", () => {
+  const base = { themeId: "love-heart", cards: goodCards };
+  it("accepts drafts mode, a known tone and a short last message", () => {
+    const r = validateReadingRequest({ ...base, mode: "drafts", tone: "emoji", lastMessage: " 요즘 바빠 " }, known);
+    expect(r.ok && r.value.mode).toBe("drafts");
+    expect(r.ok && r.value.tone).toBe("emoji");
+    expect(r.ok && r.value.lastMessage).toBe("요즘 바빠");
+  });
+  it("rejects an unknown tone and a long last message", () => {
+    expect(validateReadingRequest({ ...base, mode: "drafts", tone: "rude" }, known).ok).toBe(false);
+    expect(validateReadingRequest({ ...base, mode: "summary", lastMessage: "가".repeat(61) }, known).ok).toBe(false);
+  });
+});

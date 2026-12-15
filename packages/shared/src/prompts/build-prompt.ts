@@ -1,4 +1,4 @@
-import type { ReadingRequest, TarotCard, Spread, PreviousCheckin, BlockReason } from "@shared/types";
+import type { ReadingRequest, TarotCard, Spread, PreviousCheckin, BlockReason, DraftTone } from "@shared/types";
 import { THEMES } from "@shared/data/themes";
 import { SYSTEM_PROMPT } from "@shared/prompts/system-prompt";
 import { THREE_CARD_FORMAT } from "@shared/prompts/v1-three-card";
@@ -44,6 +44,22 @@ ${previous.reason ? `- 막힌 이유: ${REASON_RULES[previous.reason].label}\n- 
 `;
 }
 
+
+const TONE_RULES: Record<DraftTone, string> = {
+  casual: "세 메시지 모두 친구에게 쓰는 반말로 쓰세요.",
+  polite: "세 메시지 모두 부드러운 존댓말(해요체)로 쓰세요.",
+  emoji: "세 메시지 모두 반말로, 문장마다 이모티콘이나 ㅎㅎ, ㅋㅋ 같은 표현을 넣어 쓰세요.",
+};
+
+/** Tone and the other person's last message, for message drafts. */
+export function buildDraftContext(tone?: DraftTone, lastMessage?: string): string {
+  const lines = [`## 메시지 조건\n- ${TONE_RULES[tone ?? "casual"]}`];
+  if (lastMessage) {
+    lines.push(`- 상대가 마지막으로 보낸 말: "${lastMessage}"\n- 세 메시지는 모두 이 말에 직접 답하는 문장이어야 합니다.`);
+  }
+  return `${lines.join("\n")}\n\n`;
+}
+
 export function buildPrompt(
   request: ReadingRequest,
   cards: TarotCard[],
@@ -83,5 +99,11 @@ export function buildPrompt(
 
 
   // "summary" mode asks only for the overall advice; per-position text is built statically on the client.
-  return `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${request.mode === "summary" ? SUMMARY_FORMAT + (theme.category === "love" ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
+  const isLove = theme.category === "love";
+  const draftContext = isLove ? buildDraftContext(request.tone, request.lastMessage) : "";
+  // "drafts" mode re-asks only the messages (e.g. after a tone change); no advice is regenerated.
+  if (request.mode === "drafts") {
+    return `${basePrompt}${buildConcernSection(request.concern)}${draftContext}${DRAFT_FORMAT.trimStart()}`;
+  }
+  return `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${request.mode === "summary" ? draftContext + SUMMARY_FORMAT + (isLove ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
 }

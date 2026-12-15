@@ -65,8 +65,18 @@ export function parseResponse(raw: string, opts: ParseOptions = {}): ParsedRespo
     const text = row ? row.slice(label.length).trim() : "";
     return text || null;
   };
+  // Three drafts that open with the same word read as one message; keep the first.
+  const firstWord = (text: string | null) => (text ? text.split(/[\s?!.,]/)[0] : "");
+  const seen = new Set<string>();
+  const distinct = (text: string | null) => {
+    if (!text) return null;
+    const word = firstWord(text);
+    if (seen.has(word)) return null;
+    seen.add(word);
+    return text;
+  };
   const drafts = draftMatch
-    ? { light: draftLine("가볍게:"), normal: draftLine("보통:"), honest: draftLine("솔직하게:") }
+    ? { light: distinct(draftLine("가볍게:")), normal: distinct(draftLine("보통:")), honest: distinct(draftLine("솔직하게:")) }
     : null;
 
   const interpretation = raw

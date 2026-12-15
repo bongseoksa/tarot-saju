@@ -4,7 +4,9 @@ import type { DrawnCard, PreviousCheckin } from "@shared/types";
 export interface InterpretRequest {
   themeId: string;
   cards: DrawnCard[];
-  mode?: "full" | "summary";
+  mode?: "full" | "summary" | "drafts";
+  tone?: "casual" | "polite" | "emoji";
+  lastMessage?: string;
   previous?: PreviousCheckin;
   concern?: string;
 }

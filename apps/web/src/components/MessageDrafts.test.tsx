@@ -28,3 +28,17 @@ describe("MessageDrafts", () => {
     expect(screen.getByRole("button", { name: "보냈어요" })).toBeDisabled();
   });
 });
+
+describe("MessageDrafts tone chips", () => {
+  it("asks for drafts in another tone", () => {
+    const onTone = vi.fn();
+    render(<MessageDrafts drafts={drafts} onSent={vi.fn()} tone="casual" onTone={onTone} />);
+    expect(screen.getByRole("button", { name: "반말" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "존댓말" }));
+    expect(onTone).toHaveBeenCalledWith("polite");
+  });
+  it("shows a loading line while new drafts arrive", () => {
+    render(<MessageDrafts drafts={drafts} onSent={vi.fn()} tone="polite" onTone={vi.fn()} loading />);
+    expect(screen.getByText("말투를 바꾸는 중이에요")).toBeInTheDocument();
+  });
+});

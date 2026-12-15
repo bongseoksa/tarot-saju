@@ -152,3 +152,14 @@ describe("message drafts", () => {
     expect(parseResponse("### 종합 조언\n조언\n\n### 한줄 요약\n요약").drafts).toBeNull();
   });
 });
+
+describe("loop-8 distinct drafts", () => {
+  it("drops a draft that starts with the same word as an earlier one", () => {
+    const raw = "### 보낼 메시지\n가볍게: 잘 지내? 생각나서\n보통: 잘 지내고 있어? 이번 주 커피 어때\n솔직하게: 사실 연락 기다렸어";
+    expect(parseResponse(raw).drafts).toEqual({ light: "잘 지내? 생각나서", normal: null, honest: "사실 연락 기다렸어" });
+  });
+  it("accepts a drafts-only response", () => {
+    const raw = "### 보낼 메시지\n가볍게: 바빴구나! 고생했어\n보통: 이번 주말엔 좀 쉬어? 시간 되면 밥 먹자\n솔직하게: 사실 연락 기다리고 있었어";
+    expect(validateResponse(raw, "drafts").pass).toBe(true);
+  });
+});

@@ -8,13 +8,22 @@ interface MessageDraftsProps {
     honest: string | null;
   };
   onSent: (tone: "light" | "normal" | "honest") => void;
+  tone?: "casual" | "polite" | "emoji";
+  onTone?: (tone: "casual" | "polite" | "emoji") => void;
+  loading?: boolean;
 }
 
 /**
  * Displays three draft options for the user to send based on different tones.
  * Each draft includes a label, the message content, and a copy button.
  */
-export function MessageDrafts({ drafts, onSent }: MessageDraftsProps) {
+export function MessageDrafts({
+  drafts,
+  onSent,
+  tone,
+  onTone,
+  loading,
+}: MessageDraftsProps) {
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const [lastCopiedTone, setLastCopiedTone] = useState<"light" | "normal" | "honest" | null>(null);
   const [isSent, setIsSent] = useState(false);
@@ -49,7 +58,58 @@ export function MessageDrafts({ drafts, onSent }: MessageDraftsProps) {
   return (
     <section className="mt-3 rounded-2xl bg-surface-container px-4 py-4">
       <p className="text-xs font-semibold text-primary">보낼 메시지</p>
-      <div className="mt-2 space-y-3">
+      
+      {onTone && (
+        <div className="mt-2 flex items-center gap-2">
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => onTone("casual")}
+            aria-pressed={tone === "casual"}
+            className={`flex flex-1 items-center justify-center rounded-full border py-1 text-[10px] font-medium ${
+              tone === "casual"
+                ? "border-primary bg-primary-container text-primary"
+                : "border-outline-variant bg-surface-container"
+            }`}
+          >
+            반말
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => onTone("polite")}
+            aria-pressed={tone === "polite"}
+            className={`flex flex-1 items-center justify-center rounded-full border py-1 text-[10px] font-medium ${
+              tone === "polite"
+                ? "border-primary bg-primary-container text-primary"
+                : "border-outline-variant bg-surface-container"
+            }`}
+          >
+            존댓말
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => onTone("emoji")}
+            aria-pressed={tone === "emoji"}
+            className={`flex flex-1 items-center justify-center rounded-full border py-1 text-[10px] font-medium ${
+              tone === "emoji"
+                ? "border-primary bg-primary-container text-primary"
+                : "border-outline-variant bg-surface-container"
+            }`}
+          >
+            이모티콘 많이
+          </button>
+        </div>
+      )}
+
+      {loading && (
+        <p className="mt-1 text-center text-[10px] text-on-surface-variant">
+          말투를 바꾸는 중이에요
+        </p>
+      )}
+
+      <div className="mt-3 space-y-3">
         {options.map((o) => (
           <div key={o.tone} className="flex items-start justify-between gap-2 border-b border-outline-variant pb-3 last:border-none">
             <div className="flex flex-col">

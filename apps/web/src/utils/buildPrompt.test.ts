@@ -201,3 +201,22 @@ describe("message drafts for love themes", () => {
     expect(buildPrompt({ themeId: daily.id, cards: sampleCards, mode: "summary" }, TAROT_CARDS, THREE_CARD_SPREAD)).not.toContain("### 보낼 메시지");
   });
 });
+
+describe("loop-8 drafts: tone, last message, distinct drafts", () => {
+  const love = () => THEMES.find((t) => t.category === "love")!;
+  it("drafts mode asks only for messages, in the chosen tone, answering the last message", () => {
+    const prompt = buildPrompt(
+      { themeId: love().id, cards: sampleCards, mode: "drafts", tone: "polite", lastMessage: "요즘 좀 바빠서ㅠ" },
+      TAROT_CARDS, THREE_CARD_SPREAD,
+    );
+    expect(prompt).toContain("### 보낼 메시지");
+    expect(prompt).not.toContain("### 종합 조언");
+    expect(prompt).toContain("존댓말");
+    expect(prompt).toContain("요즘 좀 바빠서ㅠ");
+  });
+  it("requires the three drafts to differ in first word, length and question", () => {
+    const prompt = buildPrompt({ themeId: love().id, cards: sampleCards, mode: "summary" }, TAROT_CARDS, THREE_CARD_SPREAD);
+    expect(prompt).toContain("첫 단어");
+    expect(prompt).toContain("반말");
+  });
+});

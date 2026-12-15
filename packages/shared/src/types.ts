@@ -48,7 +48,10 @@ export interface TarotTheme {
 export interface ReadingRequest {
   themeId: string;
   cards: DrawnCard[];
-  mode?: "full" | "summary";
+  mode?: "full" | "summary" | "drafts";
+  // Message drafts: tone and the other person's last message (love themes).
+  tone?: DraftTone;
+  lastMessage?: string;
   previous?: PreviousCheckin;
   concern?: string;
 }
@@ -58,6 +61,8 @@ export interface DrawnCard {
   positionIndex: number;
   isReversed: boolean;
 }
+
+export type DraftTone = "casual" | "polite" | "emoji";
 
 export type BlockReason = "fear" | "time" | "effort" | "unsure";
 
