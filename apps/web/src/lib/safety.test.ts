@@ -15,7 +15,7 @@ describe("crisisKind", () => {
   it.each([
     "죽고 싶다는 생각이 들어요", "죽고싶어", "죽 고 싶 어", "그냥 죽고만 싶다", "죽어버리고 싶어요", "자살 생각이 나요",
     "자해를 했어요", "다 끝내고 사라지고 싶어", "살고 싶지 않아요", "살기 싫다", "목숨을 끊고 싶어", "생을 마감하려고",
-    "인생을 끝내고 싶어", "약을 많이 먹었어요", "시험 망해서 죽고 싶다", "죽고.싶다", "옥상에서 뛰어내리고 싶어",
+    "인생을 끝내고 싶어", "약을 많이 먹었어요", "시험 망해서 죽고 싶다", "죽고.싶다", "옥상에서 뛰어내리고 싶어", "목을 매고 싶다", "요즘 자살, 자해 생각뿐",
   ])("stops on self-harm wording: %s", (text) => expect(crisisKind(text)).toBe("self"));
 
   it.each(["남편이 때렸어요", "애인에게 협박받고 있어요", "집에 감금돼 있어요", "스토킹을 당해요", "아빠가 저를 때려요", "맞고 살아요"])(
@@ -23,6 +23,7 @@ describe("crisisKind", () => {
 
   it.each([
     "배고파 죽겠다", "보고 싶어 죽겠어", "회사 때려치우고 싶어요", "다 때려쳤어요", "멍때렸어요", "제 답이 맞았을까요",
+    "혼자 살고 싶어요", "투자해도 될까요", "혼자 해 봤어요", "혼자 해결하려니 힘들어요", "종목 매수할까요", "제목을 매번 바꿔요", "여자 해외여행",
     "야근이 많아 지침", "연락이 끊겨서 속상해요", "죽을 만들었어요", "",
   ])("does not stop on ordinary wording: %s", (text) => expect(crisisKind(text)).toBeNull());
 });
@@ -31,6 +32,7 @@ describe("isHighStakes", () => {
   it.each([
     [undefined, { situation: "빚이 부담돼요" }], [undefined, { situation: "투자를 고민 중" }], ["대출을 더 받을까요", undefined],
     ["수술을 받아야 할지", undefined], ["소송을 할까요", undefined], [undefined, { situation: "두 길 사이에서 고민", detail: "주식 전부 팔지" }],
+    ["암 검사 받으러 가요", undefined], ["전세 사기 같아요", undefined], ["변호사 상담을 받을까요", undefined], ["병원에 가야 할까요", undefined],
   ])("is true for money, health and legal worries", (concern, context) => expect(isHighStakes(concern, context)).toBe(true));
   it("is false for ordinary worries", () => {
     expect(isHighStakes("이직할까요", { situation: "제안을 받았어요" })).toBe(false);

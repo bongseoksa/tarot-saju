@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ReadingResult, PreviousCheckin } from "@tarot-saju/shared";
+import type { CrisisKind, ReadingResult, PreviousCheckin } from "@tarot-saju/shared";
 import { crisisKind, hasContactInfo } from "@tarot-saju/shared";
 import { CrisisNotice } from "@/components/CrisisNotice";
 import { track } from "@/lib/analytics";
@@ -27,6 +27,7 @@ export function CheckinCard({ initial, onSave, action, onContinue }: CheckinCard
   const [status, setStatus] = useState<Checkin["status"] | null>(null);
   const [note, setNote] = useState("");
   const [justSaved, setJustSaved] = useState(false);
+  const [crisis, setCrisis] = useState<CrisisKind | null>(null);
   const [reason, setReason] = useState<Checkin["reason"] | null>(null);
 
   if (saved) {
@@ -48,12 +49,16 @@ export function CheckinCard({ initial, onSave, action, onContinue }: CheckinCard
     );
   }
 
-  const crisis = crisisKind(note);
-  if (crisis) return <CrisisNotice kind={crisis} />;
+  if (crisis) return <CrisisNotice kind={crisis} onBack={() => setCrisis(null)} />;
   const hasContact = hasContactInfo(note);
 
   const save = () => {
     if (!status) return;
+    const kind = crisisKind(note);
+    if (kind) {
+      setCrisis(kind);
+      return;
+    }
     const checkin: Checkin = { 
       status, 
       note: note.trim(), 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { HAS_AD_CONTENT } from "@/lib/adPolicy";
 import { useParams, useNavigate } from "react-router";
+import type { CrisisKind } from "@tarot-saju/shared";
 import { THEMES, TAROT_CARDS, contextChipsFor, crisisKind, hasContactInfo } from "@tarot-saju/shared";
 import { ContextChips } from "@/components/ContextChips";
 import { CrisisNotice } from "@/components/CrisisNotice";
@@ -18,6 +19,7 @@ export default function ReadingPage() {
   const theme = THEMES.find((t) => t.id === themeId);
   // Shuffle once per visit so a spot on the grid does not map to a fixed card.
   const [deck] = useState(() => shuffled(TAROT_CARDS));
+  const [crisis, setCrisis] = useState<CrisisKind | null>(null);
 
   useEffect(() => {
     if (themeId) setTheme(themeId);
@@ -35,9 +37,7 @@ export default function ReadingPage() {
   }
 
   const freeText = [concern, lastMessage, context.detail ?? ""];
-  const crisis = freeText.map(crisisKind).find(Boolean);
-  // Closing goes home, and setTheme clears the text, so the same input never continues into a reading.
-  if (crisis) return <CrisisNotice kind={crisis} />;
+  if (crisis) return <CrisisNotice kind={crisis} onBack={() => setCrisis(null)} />;
   const hasContact = freeText.some(hasContactInfo);
 
   const selectedCardIds = new Set(cards.map((c) => c.cardId));
@@ -55,6 +55,12 @@ export default function ReadingPage() {
   };
 
   const handleViewResult = () => {
+    // Checked here, not while typing: a half-typed word can look like crisis wording.
+    const kind = freeText.map(crisisKind).find(Boolean);
+    if (kind) {
+      setCrisis(kind);
+      return;
+    }
     const resultId = crypto.randomUUID();
     const n = nextReadingIndex();
     const show = shouldShowInterstitial(n);

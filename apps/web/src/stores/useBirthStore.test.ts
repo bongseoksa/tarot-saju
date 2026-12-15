@@ -11,3 +11,14 @@ describe("useBirthStore", () => {
     expect(useBirthStore.getState().birth).toBeNull();
   });
 });
+
+describe("a birth date saved before the range check", () => {
+  it("is dropped on load, because it would crash every page that uses it", async () => {
+    localStorage.setItem("tarot-saju-birth", JSON.stringify({ state: { birth: { year: 199, month: 1, day: 1, hour: null } }, version: 0 }));
+    await useBirthStore.persist.rehydrate();
+    expect(useBirthStore.getState().birth).toBeNull();
+    localStorage.setItem("tarot-saju-birth", JSON.stringify({ state: { birth: { year: 1990, month: 1, day: 1, hour: null } }, version: 0 }));
+    await useBirthStore.persist.rehydrate();
+    expect(useBirthStore.getState().birth?.year).toBe(1990);
+  });
+});

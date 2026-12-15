@@ -41,16 +41,6 @@ export async function getSharedReading(
 ): Promise<SharedReading | null> {
   const { data, error } = await supabase.rpc("get_shared_reading", { share_id: shareId });
 
-  // Temporary: the web app deploys before migration 20261215000000 is applied. Remove once it is live.
-  if (error?.code === "PGRST202") {
-    const old = await supabase
-      .from("shared_readings")
-      .select("id, theme_id, theme_title, cards, interpretation, summary")
-      .eq("id", shareId)
-      .gt("expires_at", new Date().toISOString())
-      .single();
-    return old.data as SharedReading | null;
-  }
   if (error) return null;
   return (data as SharedReading[])[0] ?? null;
 }

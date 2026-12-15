@@ -13,7 +13,7 @@
 | 생년월일은 기기에만, 변환 없이 저장. 만 14세 미만은 저장하지 않음 | `apps/web/src/stores/useBirthStore.ts`, `apps/web/src/lib/saju.ts`(`birthDateError`) |
 | 언어 모델은 Ollama로 실행하는 오픈 모델 | `supabase/functions/interpret/index.ts`(`OLLAMA_URL`, `LLM_MODEL` 기본 `gemma4:12b`) |
 | 공유 시에만 서버 저장, 30일 뒤 링크로 열리지 않음 | `apps/web/src/lib/shareService.ts`, `supabase/migrations/` |
-| 공유 결과는 목록으로 조회할 수 없고, 만료 뒤 새 공유가 저장될 때 삭제 | `supabase/migrations/20261215000000_lock_down_shared_readings.sql`(**운영 DB 적용 전**) |
+| 공유 결과는 목록으로 조회할 수 없고, 만료 뒤 새 공유가 저장될 때 삭제 | `supabase/migrations/20261215000000_lock_down_shared_readings.sql`(2026-12-15 운영 DB 적용) |
 | 결과 기록 최대 20건, 기기에만 저장 | `apps/web/src/stores/useHistoryStore.ts` |
 | 암호화로 보호되지 않음(키가 코드에 있음) | `apps/web/src/utils/storageUtil.ts` |
 | 광고 도구는 아직 연결되지 않음 | `apps/web/src/components/ads/BannerSlot.tsx`(자리만) |
