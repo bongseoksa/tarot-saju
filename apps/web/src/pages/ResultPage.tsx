@@ -10,6 +10,8 @@ import { getCardById, getCardImageUrl } from "@/utils/cardUtils";
 import { saveSharedReading } from "@/lib/shareService";
 import { THEMES, computeVerdict, verdictApplies, VERDICT_LABELS } from "@tarot-saju/shared";
 import { VerdictBadge } from "@/components/VerdictBadge";
+import { useBirthStore } from "@/stores/useBirthStore";
+import { computeSaju, todayTenGod } from "@/lib/saju";
 import mascotIdle from "@/assets/mascot/mascot-idle.png";
 import { track } from "@/lib/analytics";
 import InterstitialSlot from "@/components/ads/InterstitialSlot";
@@ -97,6 +99,14 @@ export default function ResultPage() {
   );
   const staticAdvice = buildStaticSummary(entries);
 
+  // Loop 11: the birth date stays on the device; only the day master and today's ten god are sent.
+  const birth = useBirthStore((st) => st.birth);
+  const saju = useMemo(() => {
+    if (!birth) return undefined;
+    const { dayMaster } = computeSaju(birth);
+    return { dayMaster, todayTenGod: todayTenGod(dayMaster) };
+  }, [birth]);
+
   const stream = useSummaryStream({
     themeId: themeId ?? "",
     cards,
@@ -105,6 +115,7 @@ export default function ResultPage() {
     previous: previous ?? undefined,
     concern: concern || undefined,
     lastMessage: lastMessage || undefined,
+    saju,
   });
   // Message drafts can be re-asked in another tone without regenerating the advice.
   const draftTone = useDraftTone({

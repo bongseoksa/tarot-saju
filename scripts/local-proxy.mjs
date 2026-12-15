@@ -209,7 +209,7 @@ function localBuildPrompt(request) {
     return `당신은 연애 고민이 있는 사용자를 대신해 카카오톡 메시지를 써 주는 도우미입니다. 해석이나 조언은 쓰지 말고 아래 형식만 출력하세요.\n\n## 참고할 카드(분위기만 반영)\n${future}\n\n${buildConcernSection(request.concern)}${draftContext}${DRAFT_FORMAT.trimStart()}`;
   }
   const verdictSection = request.mode === "summary" ? buildVerdictSection(request, cardsJson) : "";
-  return `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${verdictSection}${request.mode === "summary" ? draftContext + SUMMARY_FORMAT + (isLove ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
+  return `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${verdictSection}${request.mode === "summary" ? buildSajuSection(request.saju) : ""}${request.mode === "summary" ? draftContext + SUMMARY_FORMAT + (isLove ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
 }
 
 const UNSAFE_ACTION_WORDS = ["SNS", "프로필", "몰래", "염탐", "감시", "빌리", "결제", "대출", "술", "굶"];
@@ -298,9 +298,9 @@ const server = http.createServer(async (req, res) => {
       sendJson(400, { error: `Invalid request: ${checked.error}` });
       return;
     }
-    const { themeId, cards, mode, previous, concern, tone, lastMessage } = checked.value;
+    const { themeId, cards, mode, previous, concern, tone, lastMessage, saju } = checked.value;
 
-    const prompt = localBuildPrompt({ themeId, cards, mode, previous, concern, tone, lastMessage });
+    const prompt = localBuildPrompt({ themeId, cards, mode, previous, concern, tone, lastMessage, saju });
     console.log(`[proxy] mode=${mode ?? "full"}, themeId=${themeId}, cards=${cards.map(c=>c.cardId).join(",")}`);
 
     let upstream;
@@ -379,4 +379,11 @@ function buildVerdictSection(request, cards) {
     .join(", ");
   const riskLine = riskNames ? `\n- 위험으로 이름을 불러 말할 카드: ${riskNames}. 이 카드가 무엇을 조심하라는지 종합 조언에서 한 문장으로 짚으세요.` : "";
   return `## 카드가 정한 결론\n- 결론: ${label}\n- 종합 조언의 첫 문장은 반드시 "${label}."로 시작하고, 이어서 왜 그런지 카드 이름을 들어 설명하세요.\n- 결론을 흐리지 마세요. 양쪽을 다 고려하라는 말, "상황에 따라 다르다"는 말은 쓰지 마세요.${riskLine}\n\n`;
+}
+
+// Loop 11: my day master and today's relation, so the same cards give a reason that fits this person.
+const STEM_ELEMENT = { 갑: "목", 을: "목", 병: "화", 정: "화", 무: "토", 기: "토", 경: "금", 신: "금", 임: "수", 계: "수" };
+function buildSajuSection(saju) {
+  if (!saju) return "";
+  return `## 나의 사주(참고)\n- 일간: ${saju.dayMaster}(${STEM_ELEMENT[saju.dayMaster] ?? ""})\n- 오늘 일진과의 관계: ${saju.todayTenGod}\n- 종합 조언에서 이유를 설명할 때 한 문장만 이 사주를 들어 말하세요. 결론은 바꾸지 마세요.\n\n`;
 }

@@ -231,3 +231,17 @@ describe("loop-8 request fields", () => {
     expect(validateReadingRequest({ ...base, mode: "summary", lastMessage: "가".repeat(61) }, known).ok).toBe(false);
   });
 });
+
+describe("validateReadingRequest saju (loop 11)", () => {
+  const known = { themeIds: ["career-change"], cardIds: [0, 1, 2] };
+  const base = { themeId: "career-change", cards: [0, 1, 2].map((cardId, positionIndex) => ({ cardId, positionIndex, isReversed: false })), mode: "summary" };
+  it("accepts a valid day master and ten god", () => {
+    const r = validateReadingRequest({ ...base, saju: { dayMaster: "갑", todayTenGod: "정인" } }, known);
+    expect(r.ok && r.value.saju).toEqual({ dayMaster: "갑", todayTenGod: "정인" });
+  });
+  it("rejects anything else, so no birth date can be sent", () => {
+    expect(validateReadingRequest({ ...base, saju: { dayMaster: "1995-03-14", todayTenGod: "정인" } }, known).ok).toBe(false);
+    expect(validateReadingRequest({ ...base, saju: { dayMaster: "갑", todayTenGod: "x" } }, known).ok).toBe(false);
+  });
+});
+

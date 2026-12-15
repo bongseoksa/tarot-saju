@@ -7,6 +7,7 @@ import mascotIdle from "@/assets/mascot/mascot-idle.png";
 import { DISCLOSURE } from "@/lib/disclosure";
 import { HAS_AD_CONTENT } from "@/lib/adPolicy";
 import { useHistoryStore } from "@/stores/useHistoryStore";
+import { BirthCard } from "@/components/BirthCard";
 
 const QUICK_ACTIONS = THEMES.filter((t) => t.category === "daily");
 const QUICK_ICONS: Record<string, string> = {
@@ -34,6 +35,11 @@ export default function HomePage() {
         <p className="mt-4 text-xl font-bold text-on-surface">
           오늘, 점 하나 찍어볼까?
         </p>
+      </section>
+
+      {/* Loop 11: my saju and today's line, the reason to open the app every day */}
+      <section className="mt-6">
+        <BirthCard />
       </section>
 
       {/* Quick Actions */}

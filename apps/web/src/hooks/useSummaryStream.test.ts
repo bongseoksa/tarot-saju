@@ -127,6 +127,12 @@ describe("previous check-in", () => {
     render({ previous });
     expect(mocked.mock.calls[mocked.mock.calls.length - 1][0]).toEqual({ themeId: "daily-today", cards, mode: "summary", previous });
   });
+
+  it("sends only the day master and today's ten god (loop 11)", () => {
+    const saju = { dayMaster: "갑", todayTenGod: "정인" };
+    render({ saju });
+    expect(mocked.mock.calls[mocked.mock.calls.length - 1][0]).toEqual({ themeId: "daily-today", cards, mode: "summary", saju });
+  });
 });
 
 describe("abandoned request", () => {

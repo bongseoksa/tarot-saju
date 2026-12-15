@@ -46,4 +46,14 @@ describe("HomePage pending check-in", () => {
     expect(screen.getByRole("link", { name: /해 보셨나요/ })).toHaveAttribute("href", "/result/r1");
     useHistoryStore.getState().clear();
   });
+
+  it("shows the saju card on the home page (loop 11)", () => {
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("내 사주로 오늘 보기")).toBeInTheDocument();
+  });
 });
+

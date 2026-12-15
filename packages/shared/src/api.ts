@@ -7,6 +7,7 @@ export interface InterpretRequest {
   mode?: "full" | "summary" | "drafts";
   tone?: "casual" | "polite" | "emoji";
   lastMessage?: string;
+  saju?: { dayMaster: string; todayTenGod: string };
   previous?: PreviousCheckin;
   concern?: string;
 }

@@ -52,6 +52,8 @@ export interface ReadingRequest {
   // Message drafts: tone and the other person's last message (love themes).
   tone?: DraftTone;
   lastMessage?: string;
+  // Loop 11: only the day master and today's ten god; never the birth date.
+  saju?: SajuContext;
   previous?: PreviousCheckin;
   concern?: string;
 }
@@ -103,4 +105,9 @@ export interface PendingSession {
   cards: DrawnCard[];
   createdAt: string;
   adWatched: boolean;
+}
+
+export interface SajuContext {
+  dayMaster: string;
+  todayTenGod: string;
 }

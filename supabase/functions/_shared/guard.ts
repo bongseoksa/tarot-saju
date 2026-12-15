@@ -23,6 +23,7 @@ export interface ValidReadingRequest {
   concern?: string;
   tone?: "casual" | "polite" | "emoji";
   lastMessage?: string;
+  saju?: { dayMaster: string; todayTenGod: string };
 }
 
 export type ValidationResult =
@@ -38,9 +39,12 @@ const CARD_COUNT = 3;
 const MODES: readonly InterpretMode[] = ["full", "summary", "drafts"];
 const TONES = ["casual", "polite", "emoji"] as const;
 
+const STEMS = ["갑", "을", "병", "정", "무", "기", "경", "신", "임", "계"];
+const TEN_GODS = ["비견", "겁재", "식신", "상관", "편재", "정재", "편관", "정관", "편인", "정인"];
+
 export function validateReadingRequest(body: unknown, known: KnownIds): ValidationResult {
   if (typeof body !== "object" || body === null) return { ok: false, error: "body must be an object" };
-  const { themeId, cards, mode, previous, concern, tone, lastMessage } = body as Record<string, unknown>;
+  const { themeId, cards, mode, previous, concern, tone, lastMessage, saju } = body as Record<string, unknown>;
 
   if (typeof themeId !== "string" || !known.themeIds.includes(themeId)) {
     return { ok: false, error: "unknown themeId" };
@@ -108,6 +112,15 @@ export function validateReadingRequest(body: unknown, known: KnownIds): Validati
     if (trimmed.length > 60) return { ok: false, error: "invalid lastMessage" };
     cleanLast = trimmed === "" ? undefined : trimmed;
   }
+  // Loop 11: only a day stem and a ten god name are accepted, so no birth date can reach the server.
+  let cleanSaju: { dayMaster: string; todayTenGod: string } | undefined;
+  if (saju !== undefined) {
+    const s = saju as Record<string, unknown>;
+    if (typeof saju !== "object" || saju === null || !STEMS.includes(s.dayMaster as string) || !TEN_GODS.includes(s.todayTenGod as string)) {
+      return { ok: false, error: "invalid saju" };
+    }
+    cleanSaju = { dayMaster: s.dayMaster as string, todayTenGod: s.todayTenGod as string };
+  }
 
   return {
     ok: true,
@@ -119,6 +132,7 @@ export function validateReadingRequest(body: unknown, known: KnownIds): Validati
       ...(cleanConcern ? { concern: cleanConcern } : {}),
       ...(tone ? { tone: tone as (typeof TONES)[number] } : {}),
       ...(cleanLast ? { lastMessage: cleanLast } : {}),
+      ...(cleanSaju ? { saju: cleanSaju } : {}),
     },
   };
 }

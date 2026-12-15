@@ -253,3 +253,17 @@ describe("buildPrompt verdict (loop 10)", () => {
   });
 });
 
+describe("buildPrompt saju (loop 11)", () => {
+  it("adds my day master and today's relation as one reason line", () => {
+    const prompt = buildPrompt({ themeId: "career-change", cards: sampleCards, mode: "summary", saju: { dayMaster: "갑", todayTenGod: "정인" } }, TAROT_CARDS, THREE_CARD_SPREAD);
+    expect(prompt).toContain("## 나의 사주(참고)");
+    expect(prompt).toContain("- 일간: 갑(목)");
+    expect(prompt).toContain("- 오늘 일진과의 관계: 정인");
+    expect(prompt).toContain("이유를 설명할 때 한 문장만");
+  });
+  it("adds nothing without saju", () => {
+    const prompt = buildPrompt({ themeId: "career-change", cards: sampleCards, mode: "summary" }, TAROT_CARDS, THREE_CARD_SPREAD);
+    expect(prompt).not.toContain("## 나의 사주");
+  });
+});
+

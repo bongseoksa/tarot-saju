@@ -10,6 +10,7 @@ export type {
   PreviousCheckin,
   BlockReason,
   DraftTone,
+  SajuContext,
 } from "@shared/types";
 
 export { THEMES } from "@shared/data/themes";
