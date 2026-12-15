@@ -209,7 +209,8 @@ function localBuildPrompt(request) {
     return `당신은 연애 고민이 있는 사용자를 대신해 카카오톡 메시지를 써 주는 도우미입니다. 해석이나 조언은 쓰지 말고 아래 형식만 출력하세요.\n\n## 참고할 카드(분위기만 반영)\n${future}\n\n${buildConcernSection(request.concern)}${draftContext}${DRAFT_FORMAT.trimStart()}`;
   }
   const verdictSection = request.mode === "summary" ? buildVerdictSection(request, cardsJson) : "";
-  return `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${verdictSection}${request.mode === "summary" ? buildSajuSection(request.saju) : ""}${request.mode === "summary" ? draftContext + SUMMARY_FORMAT + (isLove ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
+  const prompt = `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${verdictSection}${request.mode === "summary" ? buildSajuSection(request.saju) : ""}${request.mode === "summary" ? draftContext + SUMMARY_FORMAT + (isLove ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
+  return verdictSection ? toDecisionPrompt(prompt, request.concern) : prompt;
 }
 
 const UNSAFE_ACTION_WORDS = ["SNS", "프로필", "몰래", "염탐", "감시", "빌리", "결제", "대출", "술", "굶"];
@@ -396,4 +397,26 @@ const STEM_ELEMENT = { 갑: "목", 을: "목", 병: "화", 정: "화", 무: "토
 function buildSajuSection(saju) {
   if (!saju) return "";
   return `## 나의 사주(참고)\n- 일간: ${saju.dayMaster}(${STEM_ELEMENT[saju.dayMaster] ?? ""})\n- 오늘 일진과의 관계: ${saju.todayTenGod}\n- 종합 조언에서 이유를 설명할 때 한 문장만 이 사주를 들어 말하세요. 결론은 바꾸지 마세요.\n\n`;
+}
+
+// Loop 14: base reading rules (no card names, two-sided, reflective, soften reversed cards) contradict a firm,
+// card-named verdict, so decision readings drop them and ask the user's own concern as the question.
+const DECISION_DROP_LINES = [
+  "카드 이름이나 점술 용어를 언급하지 마세요",
+  "양면 진술",
+  "성찰을 유도하세요",
+  "역방향 카드는 위기가 아니라",
+  "완전한 부정이나 절망적 표현",
+  "주의가 필요한 부분이지만, 성장의 기회이기도 합니다",
+];
+function toDecisionPrompt(prompt, concern) {
+  let out = prompt
+    .split("\n")
+    .filter((line) => !DECISION_DROP_LINES.some((d) => line.includes(d)))
+    .join("\n")
+    .replace("종합 조언의 첫 문장에서 이 상황을 한 번 짚어 공감하고, ", "")
+    .replace(" 카드 해석을 질문에 대한 답처럼 바꾸지는 마세요.", "")
+    .replace("기본 규칙:\n", "기본 규칙:\n- 이 고민은 카드가 결론을 정했습니다. 근거 카드의 이름은 말해도 되고, 해야 할 것은 \"~하세요\"로 분명히 말하세요.\n");
+  if (concern) out = out.replace(/^- 질문: .*$/m, `- 질문: ${concern}`);
+  return out;
 }

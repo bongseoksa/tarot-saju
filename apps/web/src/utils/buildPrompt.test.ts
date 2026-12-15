@@ -281,3 +281,30 @@ describe("buildPrompt verdict drivers (loop 12)", () => {
     expect(prompt).toContain("두 번째 문장에서 사용자의 고민을 한 구절로 되돌려 말하세요");
   });
 });
+
+describe("buildPrompt decision rules do not conflict (loop 14)", () => {
+  const cards: DrawnCard[] = [
+    { cardId: 17, positionIndex: 0, isReversed: true },
+    { cardId: 7, positionIndex: 1, isReversed: true },
+    { cardId: 13, positionIndex: 2, isReversed: false },
+  ];
+  const concern = "이직 제안을 받았는데 지금 회사도 나쁘지 않다";
+  const decision = () => buildPrompt({ themeId: "career-change", cards, mode: "summary", concern }, TAROT_CARDS, THREE_CARD_SPREAD);
+  it("drops the base rules that contradict a firm, card-named verdict", () => {
+    const p = decision();
+    expect(p).not.toContain("카드 이름이나 점술 용어를 언급하지 마세요");
+    expect(p).not.toContain("양면 진술");
+    expect(p).not.toContain("성찰을 유도하세요");
+    expect(p).not.toContain("역방향 카드는 위기가 아니라");
+    expect(p).not.toContain("카드 해석을 질문에 대한 답처럼 바꾸지는 마세요");
+    expect(p).not.toContain("종합 조언의 첫 문장에서 이 상황을 한 번 짚어 공감하고");
+  });
+  it("asks the user's own concern as the question", () => {
+    expect(decision()).toContain(`- 질문: ${concern}`);
+  });
+  it("keeps the base rules for daily fortune", () => {
+    const p = buildPrompt({ themeId: "daily-today", cards, mode: "summary" }, TAROT_CARDS, THREE_CARD_SPREAD);
+    expect(p).toContain("카드 이름이나 점술 용어를 언급하지 마세요");
+  });
+});
+
