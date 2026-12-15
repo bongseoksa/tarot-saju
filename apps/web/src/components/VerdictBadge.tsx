@@ -5,7 +5,7 @@ import { VERDICT_LABELS } from "@tarot-saju/shared";
  * Displays a badge showing the card-decided verdict.
  * The styling changes based on the verdict type (go, wait, stop).
  */
-export function VerdictBadge({ verdict }: { verdict: Verdict }) {
+export function VerdictBadge({ verdict, reasons }: { verdict: Verdict; reasons?: string[] }) {
   const label = VERDICT_LABELS[verdict];
 
   // Styles for different verdict types
@@ -26,6 +26,8 @@ export function VerdictBadge({ verdict }: { verdict: Verdict }) {
     >
       <p className="text-xs text-gray-500 mb-1">카드의 결론</p>
       <p className="text-lg font-bold">{label}</p>
+      {/* Loop 12: the cards that decided the verdict, shown without waiting for the model */}
+      {reasons && reasons.length > 0 && <p className="mt-1 text-xs">근거: {reasons.join(", ")}</p>}
     </div>
   );
 }

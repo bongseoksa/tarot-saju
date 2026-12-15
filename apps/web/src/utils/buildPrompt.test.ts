@@ -267,3 +267,17 @@ describe("buildPrompt saju (loop 11)", () => {
   });
 });
 
+describe("buildPrompt verdict drivers (loop 12)", () => {
+  const cards: DrawnCard[] = [
+    { cardId: 17, positionIndex: 0, isReversed: true },
+    { cardId: 7, positionIndex: 1, isReversed: true },
+    { cardId: 13, positionIndex: 2, isReversed: false },
+  ];
+  it("names the driver cards with one keyword each as the reason", () => {
+    const prompt = buildPrompt({ themeId: "career-change", cards, mode: "summary", concern: "이직 제안을 받았는데 지금 회사도 나쁘지 않다" }, TAROT_CARDS, THREE_CARD_SPREAD);
+    expect(prompt).toContain("- 근거 카드: 죽음(정방향, 끝과 새로운 시작), 별(역방향, 절망)");
+    expect(prompt).toContain("두 근거 카드의 이름과 키워드를 그대로 넣어");
+    expect(prompt).toContain("다른 카드를 들어 결론을 뒤집는 말");
+    expect(prompt).toContain("두 번째 문장에서 사용자의 고민을 한 구절로 되돌려 말하세요");
+  });
+});

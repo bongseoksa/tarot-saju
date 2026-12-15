@@ -38,16 +38,33 @@ export interface VerdictResult {
   score: number;
   // Card ids drawn reversed and leaning backward; the reading must name them as risks.
   risks: number[];
+  // Loop 12: the two cards that decided the verdict, used as the stated reason.
+  drivers: number[];
 }
 
 export function computeVerdict(cards: DrawnCard[]): VerdictResult {
   let score = 0;
   const risks: number[] = [];
+  const parts: { id: number; pos: number; value: number }[] = [];
   for (const c of cards) {
     const lean = (c.isReversed ? REVERSED : UPRIGHT)[c.cardId] ?? 0;
-    score += lean * (POSITION_WEIGHT[c.positionIndex] ?? 1);
+    const value = lean * (POSITION_WEIGHT[c.positionIndex] ?? 1);
+    score += value;
+    parts.push({ id: c.cardId, pos: c.positionIndex, value });
     if (c.isReversed && lean < 0) risks.push(c.cardId);
   }
   const verdict: Verdict = score >= GO_AT ? "go" : score <= STOP_AT ? "stop" : "wait";
-  return { verdict, score, risks };
+  return { verdict, score, risks, drivers: pickDrivers(parts, verdict) };
+}
+
+// Ties keep the earlier position first (Array.prototype.sort is stable).
+function pickDrivers(parts: { id: number; pos: number; value: number }[], verdict: Verdict): number[] {
+  const byPos = [...parts].sort((a, b) => a.pos - b.pos);
+  if (verdict === "wait") {
+    const push = [...byPos].sort((a, b) => b.value - a.value)[0];
+    const pull = [...byPos].sort((a, b) => a.value - b.value)[0];
+    return push && pull && push.id !== pull.id ? [push.id, pull.id] : byPos.slice(0, 2).map((p) => p.id);
+  }
+  const sign = verdict === "go" ? -1 : 1;
+  return [...byPos].sort((a, b) => sign * (a.value - b.value)).slice(0, 2).map((p) => p.id);
 }

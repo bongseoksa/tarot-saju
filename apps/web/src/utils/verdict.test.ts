@@ -48,4 +48,14 @@ describe("computeVerdict", () => {
     expect(verdictApplies("daily-today")).toBe(false);
     expect(verdictApplies("daily-week")).toBe(false);
   });
+
+  it("picks the two cards that drove the verdict (loop 12)", () => {
+    // 별 역(-1) + 전차 역(-1) + 죽음 정(-2) = stop; 죽음 weighs most, then 별 (earlier position on a tie)
+    expect(computeVerdict(draw([[17, true], [7, true], [13, false]])).drivers).toEqual([13, 17]);
+  });
+
+  it("for wait, names the strongest push and the strongest pull", () => {
+    // 태양 정(+1), 탑 정(-1), 은둔자 역(-2) = wait
+    expect(computeVerdict(draw([[19, false], [16, false], [9, true]])).drivers).toEqual([19, 9]);
+  });
 });

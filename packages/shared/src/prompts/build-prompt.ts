@@ -114,14 +114,24 @@ export function buildPrompt(
 // Loop 10: the verdict comes from the cards (code), not from the model, so the same cards always give the same answer.
 export function buildVerdictSection(request: ReadingRequest, cards: TarotCard[]): string {
   if (!verdictApplies(request.themeId)) return "";
-  const { verdict, risks } = computeVerdict(request.cards);
+  const { verdict, risks, drivers } = computeVerdict(request.cards);
   const label = VERDICT_LABELS[verdict];
   const riskNames = risks
     .map((id) => cards.find((c) => c.id === id)?.nameKo)
     .filter(Boolean)
     .join(", ");
+  const driverText = drivers
+    .map((id) => {
+      const card = cards.find((c) => c.id === id);
+      const drawn = request.cards.find((d) => d.cardId === id);
+      if (!card || !drawn) return "";
+      const keyword = (drawn.isReversed ? card.meaningReversed : card.meaningUpright).split(",")[0].trim();
+      return `${card.nameKo}(${drawn.isReversed ? "역방향" : "정방향"}, ${keyword})`;
+    })
+    .filter(Boolean)
+    .join(", ");
   const riskLine = riskNames ? `\n- 위험으로 이름을 불러 말할 카드: ${riskNames}. 이 카드가 무엇을 조심하라는지 종합 조언에서 한 문장으로 짚으세요.` : "";
-  return `## 카드가 정한 결론\n- 결론: ${label}\n- 종합 조언의 첫 문장은 반드시 "${label}."로 시작하고, 이어서 왜 그런지 카드 이름을 들어 설명하세요.\n- 결론을 흐리지 마세요. 양쪽을 다 고려하라는 말, "상황에 따라 다르다"는 말은 쓰지 마세요.${riskLine}\n\n`;
+  return `## 카드가 정한 결론\n- 결론: ${label}\n- 근거 카드: ${driverText}\n- 종합 조언의 첫 문장은 반드시 "${label}."로 시작하세요. 두 번째 문장에서 사용자의 고민을 한 구절로 되돌려 말하세요. 이어서 두 근거 카드의 이름과 키워드를 그대로 넣어 왜 이 결론인지 설명하세요.\n- 결론을 흐리지 마세요. 양쪽을 다 고려하라는 말, "상황에 따라 다르다"는 말, 다른 카드를 들어 결론을 뒤집는 말은 쓰지 마세요.${riskLine}\n\n`;
 }
 
 // Loop 11: my day master and today's relation, so the same cards give a reason that fits this person.

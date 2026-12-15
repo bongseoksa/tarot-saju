@@ -16,4 +16,9 @@ describe("VerdictBadge", () => {
     render(<VerdictBadge verdict="wait" />);
     expect(screen.getByText("지금은 기다리세요")).toBeInTheDocument();
   });
+
+  it("shows the driver cards right away (loop 12)", () => {
+    render(<VerdictBadge verdict="stop" reasons={["죽음(정방향)", "별(역방향)"]} />);
+    expect(screen.getByText("근거: 죽음(정방향), 별(역방향)")).toBeInTheDocument();
+  });
 });
