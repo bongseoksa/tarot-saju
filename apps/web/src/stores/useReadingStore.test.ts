@@ -91,3 +91,15 @@ describe("last message", () => {
     expect(useReadingStore.getState().lastMessage).toBe("");
   });
 });
+
+describe("context chips (loop 15)", () => {
+  it("is kept until the theme changes and cleared by reset", () => {
+    useReadingStore.getState().setTheme("career-change");
+    useReadingStore.getState().setContext({ situation: "제안을 받았어요" });
+    useReadingStore.getState().clearDraw();
+    expect(useReadingStore.getState().context).toEqual({ situation: "제안을 받았어요" });
+    useReadingStore.getState().setTheme("career-outlook");
+    expect(useReadingStore.getState().context).toEqual({});
+  });
+});
+

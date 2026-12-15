@@ -245,3 +245,17 @@ describe("validateReadingRequest saju (loop 11)", () => {
   });
 });
 
+describe("validateReadingRequest context chips (loop 15)", () => {
+  const known = { themeIds: ["career-change"], cardIds: [0, 1, 2] };
+  const base = { themeId: "career-change", cards: [0, 1, 2].map((cardId, positionIndex) => ({ cardId, positionIndex, isReversed: false })), mode: "summary" };
+  it("accepts only the fixed chip texts of the theme's category", () => {
+    const ok = validateReadingRequest({ ...base, context: { situation: "제안을 받았어요", want: "옮길지 정하기" } }, known);
+    expect(ok.ok && ok.value.context).toEqual({ situation: "제안을 받았어요", want: "옮길지 정하기" });
+    expect(validateReadingRequest({ ...base, context: { situation: "자유 문장 아무거나", want: "옮길지 정하기" } }, known).ok).toBe(false);
+  });
+  it("allows picking only one of the two", () => {
+    const r = validateReadingRequest({ ...base, context: { want: "옮길지 정하기" } }, known);
+    expect(r.ok && r.value.context).toEqual({ want: "옮길지 정하기" });
+  });
+});
+

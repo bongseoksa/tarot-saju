@@ -24,6 +24,8 @@ export interface ValidReadingRequest {
   tone?: "casual" | "polite" | "emoji";
   lastMessage?: string;
   saju?: { dayMaster: string; todayTenGod: string };
+  // Loop 15: fixed chip texts only.
+  context?: { situation?: string; want?: string };
 }
 
 export type ValidationResult =
@@ -39,12 +41,14 @@ const CARD_COUNT = 3;
 const MODES: readonly InterpretMode[] = ["full", "summary", "drafts"];
 const TONES = ["casual", "polite", "emoji"] as const;
 
+import { contextChipsFor } from "./contextChips.ts";
+
 const STEMS = ["갑", "을", "병", "정", "무", "기", "경", "신", "임", "계"];
 const TEN_GODS = ["비견", "겁재", "식신", "상관", "편재", "정재", "편관", "정관", "편인", "정인"];
 
 export function validateReadingRequest(body: unknown, known: KnownIds): ValidationResult {
   if (typeof body !== "object" || body === null) return { ok: false, error: "body must be an object" };
-  const { themeId, cards, mode, previous, concern, tone, lastMessage, saju } = body as Record<string, unknown>;
+  const { themeId, cards, mode, previous, concern, tone, lastMessage, saju, context } = body as Record<string, unknown>;
 
   if (typeof themeId !== "string" || !known.themeIds.includes(themeId)) {
     return { ok: false, error: "unknown themeId" };
@@ -121,6 +125,20 @@ export function validateReadingRequest(body: unknown, known: KnownIds): Validati
     }
     cleanSaju = { dayMaster: s.dayMaster as string, todayTenGod: s.todayTenGod as string };
   }
+  // Loop 15: only the fixed chip texts of this theme's category are accepted.
+  let cleanContext: { situation?: string; want?: string } | undefined;
+  if (context !== undefined) {
+    const chips = contextChipsFor(themeId);
+    const c = context as Record<string, unknown>;
+    if (!chips || typeof context !== "object" || context === null) return { ok: false, error: "invalid context" };
+    if (c.situation !== undefined && !chips.situation.includes(c.situation as string)) return { ok: false, error: "invalid context" };
+    if (c.want !== undefined && !chips.want.includes(c.want as string)) return { ok: false, error: "invalid context" };
+    cleanContext = {
+      ...(c.situation !== undefined ? { situation: c.situation as string } : {}),
+      ...(c.want !== undefined ? { want: c.want as string } : {}),
+    };
+    if (!cleanContext.situation && !cleanContext.want) cleanContext = undefined;
+  }
 
   return {
     ok: true,
@@ -133,6 +151,7 @@ export function validateReadingRequest(body: unknown, known: KnownIds): Validati
       ...(tone ? { tone: tone as (typeof TONES)[number] } : {}),
       ...(cleanLast ? { lastMessage: cleanLast } : {}),
       ...(cleanSaju ? { saju: cleanSaju } : {}),
+      ...(cleanContext ? { context: cleanContext } : {}),
     },
   };
 }

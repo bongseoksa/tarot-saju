@@ -38,3 +38,20 @@ describe("ReadingPage last message (love themes)", () => {
     expect(useReadingStore.getState().lastMessage).toBe("요즘 바빠ㅠ");
   });
 });
+
+describe("ReadingPage context chips (loop 15)", () => {
+  it("shows chips on decision themes and stores the pick", async () => {
+    const { render, screen, fireEvent } = await import("@testing-library/react");
+    const { MemoryRouter, Routes, Route } = await import("react-router");
+    const { default: Page } = await import("@/pages/ReadingPage");
+    const { useReadingStore } = await import("@/stores/useReadingStore");
+    render(<MemoryRouter initialEntries={["/reading/career-change"]}><Routes><Route path="/reading/:themeId" element={<Page />} /></Routes></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "제안을 받았어요" }));
+    expect(useReadingStore.getState().context).toEqual({ situation: "제안을 받았어요" });
+  });
+  it("shows no chips for daily fortune", () => {
+    renderReading();
+    expect(screen.queryByText("지금 상황")).not.toBeInTheDocument();
+  });
+});
+

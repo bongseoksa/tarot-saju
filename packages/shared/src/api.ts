@@ -8,6 +8,8 @@ export interface InterpretRequest {
   tone?: "casual" | "polite" | "emoji";
   lastMessage?: string;
   saju?: { dayMaster: string; todayTenGod: string };
+  // Loop 15: fixed chip texts only.
+  context?: { situation?: string; want?: string };
   previous?: PreviousCheckin;
   concern?: string;
 }

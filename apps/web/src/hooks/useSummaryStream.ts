@@ -35,6 +35,7 @@ export interface UseSummaryStreamParams {
   lastMessage?: string;
   // Loop 11: day master and today's ten god only (never the birth date).
   saju?: { dayMaster: string; todayTenGod: string };
+  context?: { situation?: string; want?: string };
 }
 
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -49,7 +50,7 @@ export function extractAdvice(text: string): string {
 }
 
 export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
-  const { themeId, cards, enabled, timeoutMs = DEFAULT_TIMEOUT_MS, apiUrl, previous, concern, lastMessage, saju } = params;
+  const { themeId, cards, enabled, timeoutMs = DEFAULT_TIMEOUT_MS, apiUrl, previous, concern, lastMessage, saju, context } = params;
   const [state, setState] = useState<SummaryState>(IDLE);
 
   // Callers may pass new objects every render: keep the latest values in refs and
@@ -67,6 +68,8 @@ export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
   lastMessageRef.current = lastMessage;
   const sajuRef = useRef(saju);
   sajuRef.current = saju;
+  const contextRef = useRef(context);
+  contextRef.current = context;
 
   useEffect(() => {
     if (!enabled) {
@@ -104,6 +107,7 @@ export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
       ...(concernRef.current ? { concern: concernRef.current } : {}),
       ...(lastMessageRef.current ? { lastMessage: lastMessageRef.current } : {}),
       ...(sajuRef.current ? { saju: sajuRef.current } : {}),
+      ...(contextRef.current && (contextRef.current.situation || contextRef.current.want) ? { context: contextRef.current } : {}),
     };
 
     const abort = new AbortController();

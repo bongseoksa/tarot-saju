@@ -13,6 +13,9 @@ interface ReadingState {
   // What the other person last said (love themes, optional).
   lastMessage: string;
   setLastMessage: (lastMessage: string) => void;
+  // Loop 15: one-tap context chips (fixed texts).
+  context: { situation?: string; want?: string };
+  setContext: (context: { situation?: string; want?: string }) => void;
   setTheme: (themeId: string) => void;
   addCard: (card: DrawnCard) => void;
   removeLastCard: () => void;
@@ -30,7 +33,9 @@ export const useReadingStore = create<ReadingState>((set) => ({
   setConcern: (concern) => set({ concern }),
   lastMessage: "",
   setLastMessage: (lastMessage) => set({ lastMessage }),
-  setTheme: (themeId) => set({ themeId, cards: [], concern: "", lastMessage: "" }),
+  context: {},
+  setContext: (context) => set({ context }),
+  setTheme: (themeId) => set({ themeId, cards: [], concern: "", lastMessage: "", context: {} }),
   addCard: (card) =>
     set((state) => {
       if (state.cards.length >= 3) return state;
@@ -38,6 +43,6 @@ export const useReadingStore = create<ReadingState>((set) => ({
     }),
   removeLastCard: () =>
     set((state) => ({ cards: state.cards.slice(0, -1) })),
-  reset: () => set({ themeId: null, cards: [], previous: null, concern: "", lastMessage: "" }),
+  reset: () => set({ themeId: null, cards: [], previous: null, concern: "", lastMessage: "", context: {} }),
   clearDraw: () => set({ themeId: null, cards: [] }),
 }));

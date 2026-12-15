@@ -108,7 +108,7 @@ export function buildPrompt(
     return `당신은 연애 고민이 있는 사용자를 대신해 카카오톡 메시지를 써 주는 도우미입니다. 해석이나 조언은 쓰지 말고 아래 형식만 출력하세요.\n\n## 참고할 카드(분위기만 반영)\n${future}\n\n${buildConcernSection(request.concern)}${draftContext}${DRAFT_FORMAT.trimStart()}`;
   }
   const verdictSection = request.mode === "summary" ? buildVerdictSection(request, cards) : "";
-  const prompt = `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${verdictSection}${request.mode === "summary" ? buildSajuSection(request.saju) : ""}${request.mode === "summary" ? draftContext + SUMMARY_FORMAT + (isLove ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
+  const prompt = `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${verdictSection}${request.mode === "summary" ? buildSajuSection(request.saju) : ""}${request.mode === "summary" ? buildContextSection(request.context) : ""}${request.mode === "summary" ? draftContext + SUMMARY_FORMAT + (isLove ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
   return verdictSection ? toDecisionPrompt(prompt, request.concern) : prompt;
 }
 
@@ -162,4 +162,14 @@ export function toDecisionPrompt(prompt: string, concern?: string): string {
     .replace("기본 규칙:\n", "기본 규칙:\n- 이 고민은 카드가 결론을 정했습니다. 근거 카드의 이름은 말해도 되고, 해야 할 것은 \"~하세요\"로 분명히 말하세요.\n");
   if (concern) out = out.replace(/^- 질문: .*$/m, `- 질문: ${concern}`);
   return out;
+}
+
+// Loop 15: the picked chips, so the cards are tied to the people and things in this situation.
+export function buildContextSection(context?: { situation?: string; want?: string }): string {
+  if (!context || (!context.situation && !context.want)) return "";
+  const lines = [
+    context.situation ? `- 지금 상황: ${context.situation}` : "",
+    context.want ? `- 바라는 결과: ${context.want}` : "",
+  ].filter(Boolean);
+  return `## 고민 맥락\n${lines.join("\n")}\n- 종합 조언에서 근거 카드를 이 상황 속 사람이나 일에 붙여 말하세요(예: "이 카드는 지금 받은 제안의 조건을 뜻해요"). "지금 할 행동"의 행동에는 누구에게, 언제를 넣으세요.\n\n`;
 }

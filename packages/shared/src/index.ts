@@ -37,3 +37,5 @@ export type { ParsedResponse, GuardResult } from "@shared/prompts";
 
 export { computeVerdict, verdictApplies, VERDICT_LABELS } from "@shared/verdict";
 export type { Verdict, VerdictResult } from "@shared/verdict";
+export { CONTEXT_CHIPS, contextChipsFor } from "@shared/data/contextChips";
+export type { ContextChipSet } from "@shared/data/contextChips";

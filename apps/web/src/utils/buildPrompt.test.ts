@@ -5,6 +5,7 @@ import {
   THEMES,
   TAROT_CARDS,
   THREE_CARD_SPREAD,
+  CONTEXT_CHIPS,
 } from "@tarot-saju/shared";
 import type { DrawnCard } from "@tarot-saju/shared";
 
@@ -305,6 +306,19 @@ describe("buildPrompt decision rules do not conflict (loop 14)", () => {
   it("keeps the base rules for daily fortune", () => {
     const p = buildPrompt({ themeId: "daily-today", cards, mode: "summary" }, TAROT_CARDS, THREE_CARD_SPREAD);
     expect(p).toContain("카드 이름이나 점술 용어를 언급하지 마세요");
+  });
+});
+
+describe("buildPrompt context chips (loop 15)", () => {
+  it("adds the picked situation and wanted outcome and asks to tie cards to them", () => {
+    const situation = CONTEXT_CHIPS.career.situation[0];
+    const want = CONTEXT_CHIPS.career.want[0];
+    const p = buildPrompt({ themeId: "career-change", cards: sampleCards, mode: "summary", context: { situation, want } }, TAROT_CARDS, THREE_CARD_SPREAD);
+    expect(p).toContain("## 고민 맥락");
+    expect(p).toContain(`- 지금 상황: ${situation}`);
+    expect(p).toContain(`- 바라는 결과: ${want}`);
+    expect(p).toContain("근거 카드를 이 상황 속 사람이나 일에 붙여");
+    expect(p).toContain("행동에는 누구에게, 언제를 넣으세요");
   });
 });
 

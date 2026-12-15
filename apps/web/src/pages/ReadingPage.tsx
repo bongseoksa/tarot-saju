@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { HAS_AD_CONTENT } from "@/lib/adPolicy";
 import { useParams, useNavigate } from "react-router";
-import { THEMES, TAROT_CARDS } from "@tarot-saju/shared";
+import { THEMES, TAROT_CARDS, contextChipsFor } from "@tarot-saju/shared";
+import { ContextChips } from "@/components/ContextChips";
 import { useReadingStore } from "@/stores/useReadingStore";
 import { getCardBackUrl, getCardImageUrl, getRandomReversed, shuffled } from "@/utils/cardUtils";
 import mascotIdle from "@/assets/mascot/mascot-idle.png";
@@ -11,7 +12,7 @@ import { nextReadingIndex, shouldShowInterstitial } from "@/lib/adPolicy";
 export default function ReadingPage() {
   const { themeId } = useParams<{ themeId: string }>();
   const navigate = useNavigate();
-  const { cards, setTheme, addCard, clearDraw, concern, setConcern, lastMessage, setLastMessage } = useReadingStore();
+  const { cards, setTheme, addCard, clearDraw, concern, setConcern, lastMessage, setLastMessage, context, setContext } = useReadingStore();
 
   const theme = THEMES.find((t) => t.id === themeId);
   // Shuffle once per visit so a spot on the grid does not map to a fixed card.
@@ -74,6 +75,12 @@ export default function ReadingPage() {
       {/* Card Slots */}
       {/* Optional worry: shapes only the opening line and the suggested action */}
       <section className="mt-4">
+        {/* Loop 15: one tap each for the situation and the wanted outcome */}
+        {themeId && contextChipsFor(themeId) && (
+          <div className="mb-3">
+            <ContextChips chips={contextChipsFor(themeId)!} value={context} onChange={setContext} />
+          </div>
+        )}
         <input
           value={concern}
           onChange={(e) => setConcern(e.target.value)}

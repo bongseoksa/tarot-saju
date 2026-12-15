@@ -108,3 +108,12 @@ describe("Edge verdict copy", () => {
     }
   });
 });
+
+import { CONTEXT_CHIPS as sharedChips } from "@tarot-saju/shared";
+import { CONTEXT_CHIPS as edgeChips } from "../../../../supabase/functions/_shared/contextChips.ts";
+
+describe("Edge context chips copy", () => {
+  it("matches packages/shared", () => {
+    expect(edgeChips).toEqual(sharedChips);
+  });
+});

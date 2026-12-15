@@ -43,9 +43,9 @@ export default function ResultPage() {
   const { resultId } = useParams<{ resultId: string }>();
   // Snapshot the reading on mount: ReadingPage resets the store when it unmounts,
   // which happens right after it navigates here.
-  const [{ themeId, cards, previous, concern, lastMessage }] = useState(() => {
-    const { themeId: id, cards: drawn, previous: prev, concern: worry, lastMessage: last } = useReadingStore.getState();
-    return { themeId: id, cards: drawn, previous: prev, concern: worry, lastMessage: last };
+  const [{ themeId, cards, previous, concern, lastMessage, context }] = useState(() => {
+    const { themeId: id, cards: drawn, previous: prev, concern: worry, lastMessage: last, context: ctx } = useReadingStore.getState();
+    return { themeId: id, cards: drawn, previous: prev, concern: worry, lastMessage: last, context: ctx };
   });
   const addResult = useHistoryStore((s) => s.addResult);
   const storedResult = useHistoryStore((s) => s.getResult(resultId ?? ""));
@@ -126,6 +126,7 @@ export default function ResultPage() {
     concern: concern || undefined,
     lastMessage: lastMessage || undefined,
     saju,
+    context,
   });
   // Message drafts can be re-asked in another tone without regenerating the advice.
   const draftTone = useDraftTone({
