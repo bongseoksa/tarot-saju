@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ReadingResult } from "@tarot-saju/shared";
+import type { ReadingResult, PreviousCheckin } from "@tarot-saju/shared";
 import { track } from "@/lib/analytics";
 
 type Checkin = NonNullable<ReadingResult["checkin"]>;
@@ -16,7 +16,7 @@ interface CheckinCardProps {
   initial?: Checkin;
   onSave: (checkin: Checkin) => void;
   action?: string;
-  onContinue?: (p: { action: string; status: Checkin["status"]; note: string }) => void;
+  onContinue?: (p: PreviousCheckin) => void;
 }
 
 // Lets a returning user record how the suggested action went (stored locally, no sign-up).
@@ -25,6 +25,7 @@ export function CheckinCard({ initial, onSave, action, onContinue }: CheckinCard
   const [status, setStatus] = useState<Checkin["status"] | null>(null);
   const [note, setNote] = useState("");
   const [justSaved, setJustSaved] = useState(false);
+  const [reason, setReason] = useState<Checkin["reason"] | null>(null);
 
   if (saved) {
     return (
@@ -35,7 +36,7 @@ export function CheckinCard({ initial, onSave, action, onContinue }: CheckinCard
         {action && onContinue && (
           <button
             type="button"
-            onClick={() => onContinue({ action, status: saved.status, note: saved.note })}
+            onClick={() => onContinue({ action, status: saved.status, note: saved.note, ...(saved.reason ? { reason: saved.reason } : {}) })}
             className="mt-3 w-full rounded-full bg-primary py-2.5 text-sm font-semibold text-on-primary"
           >
             이어서 보기
@@ -47,7 +48,12 @@ export function CheckinCard({ initial, onSave, action, onContinue }: CheckinCard
 
   const save = () => {
     if (!status) return;
-    const checkin: Checkin = { status, note: note.trim(), updatedAt: new Date().toISOString() };
+    const checkin: Checkin = { 
+      status, 
+      note: note.trim(), 
+      reason: status === "failed" && reason ? reason : undefined,
+      updatedAt: new Date().toISOString() 
+    };
     onSave(checkin);
     track("checkin_saved", { status, has_note: checkin.note.length > 0 });
     setSaved(checkin);
@@ -87,6 +93,28 @@ export function CheckinCard({ initial, onSave, action, onContinue }: CheckinCard
       >
         저장
       </button>
+      {status === "failed" && (
+        <div className="mt-4">
+          <p className="mb-2 text-sm font-semibold text-on-surface">무엇이 막았나요?</p>
+          <div className="flex gap-2">
+            {(["fear", "time", "effort", "unsure"] as const).map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setReason(r)}
+                className={`flex-1 rounded-full border px-3 py-2 text-sm ${
+                  reason === r ? "border-primary bg-primary-container text-on-primary-container" : "border-outline-variant text-on-surface-variant"
+                }`}
+              >
+                {r === "fear" && "두려움"}
+                {r === "time" && "시간"}
+                {r === "effort" && "귀찮음"}
+                {r === "unsure" && "모르겠음"}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

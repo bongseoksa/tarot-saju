@@ -59,10 +59,13 @@ export interface DrawnCard {
   isReversed: boolean;
 }
 
+export type BlockReason = "fear" | "time" | "effort" | "unsure";
+
 export interface PreviousCheckin {
   action: string;
   status: 'done'|'failed'|'skipped';
   note: string;
+  reason?: BlockReason;
 }
 
 export interface ReadingResult {
@@ -76,6 +79,7 @@ export interface ReadingResult {
     status: 'done' | 'failed' | 'skipped';
     note: string;
     updatedAt: string;
+    reason?: BlockReason;
   };
   previousId?: string;
   createdAt: string;

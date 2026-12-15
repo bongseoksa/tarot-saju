@@ -88,6 +88,6 @@ describe("local proxy previous context", () => {
     expect(proxy).toContain("buildPreviousSection(request.previous)");
     expect(proxy).toMatch(/localBuildPrompt\(\{[^}]*previous/);
     expect(proxy).toContain("buildConcernSection(request.concern)");
-    expect(proxy).toContain("후기를 짧게 인용");
+    expect(proxy).toContain("그대로 인용");
   });
 });

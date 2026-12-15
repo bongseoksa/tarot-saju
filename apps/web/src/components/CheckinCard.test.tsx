@@ -41,3 +41,16 @@ describe("CheckinCard follow-up", () => {
     expect(onContinue).toHaveBeenCalledWith({ action: "친구에게 연락하기", status: "failed", note: "" });
   });
 });
+
+describe("CheckinCard blocker reason", () => {
+  it("asks what blocked a failed action and saves the reason", () => {
+    const onSave = vi.fn();
+    render(<CheckinCard onSave={onSave} />);
+    expect(screen.queryByText("무엇이 막았나요?")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "안 됐어요" }));
+    expect(screen.getByText("무엇이 막았나요?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "두려움" }));
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ status: "failed", reason: "fear" }));
+  });
+});

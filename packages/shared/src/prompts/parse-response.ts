@@ -18,14 +18,23 @@ const isSafeAction = (text: string) => !UNSAFE_ACTION_WORDS.some((word) => text.
 // Body of the "### 지금 할 행동" section, up to the next heading.
 const ACTION_SECTION = /###\s*지금 할 행동\s*\n([\s\S]*?)(?=\n###|$)/;
 
-function lineAfter(rows: string[], label: string): string | null {
+const normalize = (text: string) => text.replace(/[\s.]/g, "");
+
+function lineAfter(rows: string[], label: string, previousAction?: string): string | null {
   const row = rows.find((r) => r.startsWith(label));
   if (!row) return null;
   const text = row.slice(label.length).trim();
-  return text && isSafeAction(text) ? text : null;
+  if (!text || !isSafeAction(text)) return null;
+  // Never hand back the action that just failed.
+  if (previousAction && normalize(text) === normalize(previousAction)) return null;
+  return text;
 }
 
-export function parseResponse(raw: string): ParsedResponse {
+export interface ParseOptions {
+  previousAction?: string;
+}
+
+export function parseResponse(raw: string, opts: ParseOptions = {}): ParsedResponse {
   const summaryMatch = raw.match(/###\s*한줄 요약\s*\n(.+)/);
   const summary = summaryMatch ? summaryMatch[1].trim() : "";
 
@@ -35,7 +44,7 @@ export function parseResponse(raw: string): ParsedResponse {
   let actions: ActionOptions | null = null;
   let action: string | null = null;
   if (rows.some((r) => r.startsWith("쉬운 것:") || r.startsWith("조금 더:"))) {
-    actions = { easy: lineAfter(rows, "쉬운 것:"), more: lineAfter(rows, "조금 더:") };
+    actions = { easy: lineAfter(rows, "쉬운 것:", opts.previousAction), more: lineAfter(rows, "조금 더:", opts.previousAction) };
     action = actions.easy ?? actions.more;
   } else if (rows[0] && isSafeAction(rows[0])) {
     action = rows[0];

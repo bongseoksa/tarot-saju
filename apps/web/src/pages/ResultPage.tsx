@@ -3,6 +3,7 @@ import { useParams, Link, useLocation, useNavigate } from "react-router";
 import { useReadingStore } from "@/stores/useReadingStore";
 import { CheckinCard } from "@/components/CheckinCard";
 import { ActionChoice } from "@/components/ActionChoice";
+import { QuoteLine } from "@/components/QuoteLine";
 import { useHistoryStore } from "@/stores/useHistoryStore";
 import { getCardById, getCardImageUrl } from "@/utils/cardUtils";
 import { saveSharedReading } from "@/lib/shareService";
@@ -240,6 +241,8 @@ export default function ResultPage() {
       )}
 
       {/* Suggested action, plus a check-in when the reading is reopened from history */}
+      {/* The user's own words, quoted by code rather than paraphrased by the model */}
+      {(isLive ? previous : storedResult?.previous) && <QuoteLine previous={(isLive ? previous : storedResult?.previous)!} />}
       {isLive && stream.actions ? (
         <ActionChoice
           actions={stream.actions}

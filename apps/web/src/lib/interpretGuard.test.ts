@@ -208,3 +208,12 @@ describe("concern field", () => {
     expect(validateReadingRequest({ ...base, concern: "가".repeat(61) }, known).ok).toBe(false);
   });
 });
+
+describe("previous reason", () => {
+  const base = { themeId: known.themeIds[0], cards: goodCards, mode: "summary" };
+  it("passes a known reason and rejects an unknown one", () => {
+    const ok = validateReadingRequest({ ...base, previous: { action: "a", status: "failed", note: "", reason: "fear" } }, known);
+    expect(ok.ok && ok.value.previous?.reason).toBe("fear");
+    expect(validateReadingRequest({ ...base, previous: { action: "a", status: "failed", note: "", reason: "lazy" } }, known).ok).toBe(false);
+  });
+});

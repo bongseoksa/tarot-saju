@@ -155,7 +155,7 @@ describe("concern line", () => {
   it("forbids generic filler when following up a check-in", () => {
     const previous = { action: "차 마시기", status: "failed" as const, note: "야근 때문에 시간이 없었어요" };
     const prompt = buildPrompt({ themeId: THEMES[0].id, cards: sampleCards, mode: "summary", previous }, TAROT_CARDS, THREE_CARD_SPREAD);
-    expect(prompt).toContain("후기를 짧게 인용");
+    expect(prompt).toContain("그대로 인용");
     expect(prompt).toContain("아무에게나 해당하는");
   });
 });
@@ -171,5 +171,19 @@ describe("loop-5 prompt rules", () => {
     const previous = { action: "안부 메시지 보내기", status: "failed" as const, note: "" };
     const prompt = buildPrompt({ themeId: THEMES[0].id, cards: sampleCards, mode: "summary", previous }, TAROT_CARDS, THREE_CARD_SPREAD);
     expect(prompt).toContain("준비나 기록");
+  });
+});
+
+describe("loop-6 prompt rules", () => {
+  it("passes the blocker reason with its rule and bans guessing feelings", () => {
+    const previous = { action: "안부 메시지 보내기", status: "failed" as const, note: "답장 없을까 봐", reason: "fear" as const };
+    const prompt = buildPrompt({ themeId: THEMES[0].id, cards: sampleCards, mode: "summary", previous }, TAROT_CARDS, THREE_CARD_SPREAD);
+    expect(prompt).toContain("막힌 이유: 두려움");
+    expect(prompt).toContain("기대 없이");
+    expect(prompt).toContain("감정을 짐작");
+  });
+  it("ties the action to the future card", () => {
+    const prompt = buildPrompt({ themeId: THEMES[0].id, cards: sampleCards, mode: "summary" }, TAROT_CARDS, THREE_CARD_SPREAD);
+    expect(prompt).toContain("미래 자리 카드");
   });
 });

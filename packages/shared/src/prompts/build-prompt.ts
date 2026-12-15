@@ -1,4 +1,4 @@
-import type { ReadingRequest, TarotCard, Spread, PreviousCheckin } from "@shared/types";
+import type { ReadingRequest, TarotCard, Spread, PreviousCheckin, BlockReason } from "@shared/types";
 import { THEMES } from "@shared/data/themes";
 import { SYSTEM_PROMPT } from "@shared/prompts/system-prompt";
 import { THREE_CARD_FORMAT } from "@shared/prompts/v1-three-card";
@@ -16,6 +16,14 @@ const CATEGORY_LABELS: Record<string, string> = {
 // Context from the user's last check-in, so the advice can pick up where they left off.
 const CHECKIN_LABELS = { done: "됐어요", failed: "안 됐어요", skipped: "안 해봤어요" } as const;
 
+// What to suggest next, by what blocked the last action.
+const REASON_RULES: Record<BlockReason, { label: string; rule: string }> = {
+  fear: { label: "두려움", rule: "결과를 기대 없이 할 수 있는 한 줄짜리 실행(예: 답장을 기대하지 않는 짧은 인사 보내기)" },
+  time: { label: "시간", rule: "1분 안에 끝나는 실행" },
+  effort: { label: "귀찮음", rule: "지금 이 화면을 닫자마자 할 수 있는 실행" },
+  unsure: { label: "모르겠음", rule: "두 가지 중 하나를 고르는 것으로 끝나는 실행" },
+};
+
 export function buildConcernSection(concern?: string): string {
   if (!concern) return "";
   return `## 요즘 걸리는 것
@@ -31,7 +39,7 @@ export function buildPreviousSection(previous?: PreviousCheckin): string {
 - 지난번 행동: ${previous.action}
 - 결과: ${CHECKIN_LABELS[previous.status]}
 - 후기: ${previous.note || "(없음)"}
-종합 조언의 첫 문장은 후기를 짧게 인용해 지난번 결과를 짚으세요(예: "야근 때문에 시간이 없었다고 하셨죠"). 아무에게나 해당하는 칭찬이나 일반론(예: "소중한 선택들을 내려오셨습니다", "당신은 충분히 잘하고 있어요")은 쓰지 마세요. 결과가 안 됐어요나 안 해봤어요면 이번 행동은 시간이나 크기를 줄이고, 줄인 이유를 한 문장으로 말하세요. 결과가 안 됐어요면 "쉬운 것"은 결과를 내는 행동이 아니라 준비나 기록 단계로 바꾸세요(예: 보내기 → 보낼 문장 3개 적어 두기).
+${previous.reason ? `- 막힌 이유: ${REASON_RULES[previous.reason].label}\n- 이번 \"조금 더\"는 ${REASON_RULES[previous.reason].rule}으로 쓰세요.\n` : ""}후기는 화면 맨 위에 그대로 인용되니 다시 옮겨 쓰지 마세요. 종합 조언은 사용자의 감정을 짐작하는 문장(예: "설렘과 긴장이 공존하는 마음이셨을 거예요")으로 시작하지 말고, 막힌 지점에 대해 카드가 말하는 것으로 시작하세요. 아무에게나 해당하는 칭찬이나 일반론(예: "소중한 선택들을 내려오셨습니다", "당신은 충분히 잘하고 있어요")은 쓰지 마세요. 결과가 안 됐어요나 안 해봤어요면 이번 행동은 시간이나 크기를 줄이고, 줄인 이유를 한 문장으로 말하세요. 결과가 안 됐어요면 "쉬운 것"은 결과를 내는 행동이 아니라 준비나 기록 단계로 바꾸세요(예: 보내기 → 보낼 문장 3개 적어 두기). "조금 더"는 준비가 아니라 반드시 실제 실행이어야 하고, 지난번 행동과 같은 문장은 쓰지 마세요.
 
 `;
 }

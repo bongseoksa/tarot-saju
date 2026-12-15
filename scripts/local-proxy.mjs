@@ -131,12 +131,21 @@ const SUMMARY_FORMAT = `## 응답 형식
 - "### 과거 해석", "### 현재 해석", "### 미래 해석" 섹션은 쓰지 마세요. 위치별 해석은 이미 화면에 있습니다.
 - "이 카드는", "이 카드가" 같은 카드 설명은 하지 마세요.
 - "..."(말줄임표)를 절대 사용하지 마세요.
+- 두 행동은 미래 자리 카드의 키워드에서 나와야 합니다. 카드 이름은 행동 문장에 쓰지 마세요.
 - 타인을 몰래 살피는 행동(상대 SNS나 프로필 확인 등), 돈을 빌리거나 결제하게 하는 행동, 술이나 굶기처럼 건강을 해치는 행동은 제안하지 마세요.`;
 
 const CATEGORY_LABELS = { daily: "일상", love: "연애", career: "직장", wealth: "재물", study: "학업", general: "일반" };
 
 // Context from the user's last check-in (same text as packages/shared buildPreviousSection).
 const CHECKIN_LABELS = { done: "됐어요", failed: "안 됐어요", skipped: "안 해봤어요" };
+
+// What to suggest next, by what blocked the last action.
+const REASON_RULES = {
+  fear: { label: "두려움", rule: "결과를 기대 없이 할 수 있는 한 줄짜리 실행(예: 답장을 기대하지 않는 짧은 인사 보내기)" },
+  time: { label: "시간", rule: "1분 안에 끝나는 실행" },
+  effort: { label: "귀찮음", rule: "지금 이 화면을 닫자마자 할 수 있는 실행" },
+  unsure: { label: "모르겠음", rule: "두 가지 중 하나를 고르는 것으로 끝나는 실행" },
+};
 function buildConcernSection(concern) {
   if (!concern) return "";
   return `## 요즘 걸리는 것
@@ -152,7 +161,7 @@ function buildPreviousSection(previous) {
 - 지난번 행동: ${previous.action}
 - 결과: ${CHECKIN_LABELS[previous.status]}
 - 후기: ${previous.note || "(없음)"}
-종합 조언의 첫 문장은 후기를 짧게 인용해 지난번 결과를 짚으세요(예: "야근 때문에 시간이 없었다고 하셨죠"). 아무에게나 해당하는 칭찬이나 일반론(예: "소중한 선택들을 내려오셨습니다", "당신은 충분히 잘하고 있어요")은 쓰지 마세요. 결과가 안 됐어요나 안 해봤어요면 이번 행동은 시간이나 크기를 줄이고, 줄인 이유를 한 문장으로 말하세요. 결과가 안 됐어요면 "쉬운 것"은 결과를 내는 행동이 아니라 준비나 기록 단계로 바꾸세요(예: 보내기 → 보낼 문장 3개 적어 두기).
+${previous.reason ? `- 막힌 이유: ${REASON_RULES[previous.reason].label}\n- 이번 \"조금 더\"는 ${REASON_RULES[previous.reason].rule}으로 쓰세요.\n` : ""}후기는 화면 맨 위에 그대로 인용되니 다시 옮겨 쓰지 마세요. 종합 조언은 사용자의 감정을 짐작하는 문장(예: "설렘과 긴장이 공존하는 마음이셨을 거예요")으로 시작하지 말고, 막힌 지점에 대해 카드가 말하는 것으로 시작하세요. 아무에게나 해당하는 칭찬이나 일반론(예: "소중한 선택들을 내려오셨습니다", "당신은 충분히 잘하고 있어요")은 쓰지 마세요. 결과가 안 됐어요나 안 해봤어요면 이번 행동은 시간이나 크기를 줄이고, 줄인 이유를 한 문장으로 말하세요. 결과가 안 됐어요면 "쉬운 것"은 결과를 내는 행동이 아니라 준비나 기록 단계로 바꾸세요(예: 보내기 → 보낼 문장 3개 적어 두기). "조금 더"는 준비가 아니라 반드시 실제 실행이어야 하고, 지난번 행동과 같은 문장은 쓰지 마세요.
 
 `;
 }
@@ -176,14 +185,17 @@ function localBuildPrompt(request) {
 const UNSAFE_ACTION_WORDS = ["SNS", "프로필", "몰래", "염탐", "감시", "빌리", "결제", "대출", "술", "굶"];
 const isSafeAction = (text) => !UNSAFE_ACTION_WORDS.some((word) => text.includes(word));
 const ACTION_SECTION = /###\s*지금 할 행동\s*\n([\s\S]*?)(?=\n###|$)/;
-function lineAfter(rows, label) {
+const normalize = (text) => text.replace(/[\s.]/g, "");
+function lineAfter(rows, label, previousAction) {
   const row = rows.find((r) => r.startsWith(label));
   if (!row) return null;
   const text = row.slice(label.length).trim();
-  return text && isSafeAction(text) ? text : null;
+  if (!text || !isSafeAction(text)) return null;
+  if (previousAction && normalize(text) === normalize(previousAction)) return null;
+  return text;
 }
 // Same rules as packages/shared parseResponse.
-function parseResponse(raw) {
+function parseResponse(raw, opts = {}) {
   const summaryMatch = raw.match(/###\s*한줄 요약\s*\n(.+)/);
   const summary = summaryMatch ? summaryMatch[1].trim() : "";
   const sectionMatch = raw.match(ACTION_SECTION);
@@ -191,7 +203,7 @@ function parseResponse(raw) {
   let actions = null;
   let action = null;
   if (rows.some((r) => r.startsWith("쉬운 것:") || r.startsWith("조금 더:"))) {
-    actions = { easy: lineAfter(rows, "쉬운 것:"), more: lineAfter(rows, "조금 더:") };
+    actions = { easy: lineAfter(rows, "쉬운 것:", opts.previousAction), more: lineAfter(rows, "조금 더:", opts.previousAction) };
     action = actions.easy ?? actions.more;
   } else if (rows[0] && isSafeAction(rows[0])) {
     action = rows[0];
@@ -290,7 +302,7 @@ const server = http.createServer(async (req, res) => {
     }
     upstream.clear();
 
-    const parsed = parseResponse(fullText);
+    const parsed = parseResponse(fullText, { previousAction: previous?.action });
     res.write(`data: ${JSON.stringify({ type: "done", data: JSON.stringify(parsed) })}\n\n`);
     res.end();
     console.log(`[proxy] done, ${fullText.length} chars`);

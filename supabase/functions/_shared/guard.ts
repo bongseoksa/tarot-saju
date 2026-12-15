@@ -19,7 +19,7 @@ export interface ValidReadingRequest {
   themeId: string;
   cards: ValidCard[];
   mode: InterpretMode;
-  previous?: { action: string; status: "done" | "failed" | "skipped"; note: string };
+  previous?: { action: string; status: "done" | "failed" | "skipped"; note: string; reason?: "fear" | "time" | "effort" | "unsure" };
   concern?: string;
 }
 
@@ -75,10 +75,16 @@ export function validateReadingRequest(body: unknown, known: KnownIds): Validati
     const p = previous as Record<string, unknown> | null;
     const okText = (v: unknown, min: number) => typeof v === "string" && v.length >= min && v.length <= 80;
     if (typeof p !== "object" || p === null || !okText(p.action, 1) || !okText(p.note, 0) ||
-        !["done", "failed", "skipped"].includes(p.status as string)) {
+        !["done", "failed", "skipped"].includes(p.status as string) ||
+        (p.reason !== undefined && !["fear", "time", "effort", "unsure"].includes(p.reason as string))) {
       return { ok: false, error: "invalid previous" };
     }
-    prev = { action: p.action as string, status: p.status as "done" | "failed" | "skipped", note: p.note as string };
+    prev = {
+      action: p.action as string,
+      status: p.status as "done" | "failed" | "skipped",
+      note: p.note as string,
+      ...(p.reason ? { reason: p.reason as "fear" | "time" | "effort" | "unsure" } : {}),
+    };
   }
 
   let cleanConcern: string | undefined;

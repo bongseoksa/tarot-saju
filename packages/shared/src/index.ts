@@ -8,6 +8,7 @@ export type {
   ReadingResult,
   PendingSession,
   PreviousCheckin,
+  BlockReason,
 } from "@shared/types";
 
 export { THEMES } from "@shared/data/themes";

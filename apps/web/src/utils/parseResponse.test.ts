@@ -131,3 +131,12 @@ describe("two-size actions", () => {
     expect(parseResponse("### 지금 할 행동\n오늘 저녁 친구에게 연락하기\n\n### 한줄 요약\n요약").action).toBe("오늘 저녁 친구에게 연락하기");
   });
 });
+
+describe("repeat filter", () => {
+  it("drops an action identical to the previous one", async () => {
+    const { parseResponse: parse } = await import("@tarot-saju/shared");
+    const raw = "### 지금 할 행동\n쉬운 것: 안부 메시지 보내기\n조금 더: 오늘 밤 9시에 한 줄 보내기\n\n### 한줄 요약\n요약";
+    const r = parse(raw, { previousAction: "안부 메시지 보내기" });
+    expect(r.actions).toEqual({ easy: null, more: "오늘 밤 9시에 한 줄 보내기" });
+  });
+});
