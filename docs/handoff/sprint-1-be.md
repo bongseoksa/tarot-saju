@@ -1,5 +1,7 @@
 # Sprint 1-BE: 백엔드 독립 개발
 
+> 기록용(완료된 스프린트, 파일 경로는 당시 기준). 현재 상태는 [PROGRESS.md](../PROGRESS.md)와 코드 참고.
+
 > [← 진행 관리](../PROGRESS.md)
 
 ---

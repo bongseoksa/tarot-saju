@@ -1,5 +1,7 @@
 # 판정 패널 0회차 (2026-12-15)
 
+> 원자료(2026-12-15 고정 패널 루프). 회차 요약과 판끼리 비교는 `docs/renewal/loop-measurements.md` 참고.
+
 - 기준 커밋: `22b5cce` (브랜치 `feature/action-checkin`)
 - 판정 규칙: `docs/renewal/panel.md` 그대로. 판정자는 앞선 논의, 회의록, 폐기 기록을 읽지 않았다.
 - 표본 생성: `scripts/local-proxy.mjs` (로컬 Ollama gemma4:12b), `mode: "summary"` 요청(앱 결과 화면이 실제로 보내는 값). 카드는 22장 데이터 중 임의로 3장씩 골랐다.

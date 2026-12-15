@@ -1,5 +1,7 @@
 # 패널 판정 r1 (2026-12-15)
 
+> 원자료(2026-12-15 고정 패널 루프). 회차 요약과 판끼리 비교는 `docs/renewal/loop-measurements.md` 참고.
+
 기준: 커밋 `22b5cce`, 작업 트리 변경 포함 (브랜치 `feature/action-checkin`). 규칙과 20명은 `docs/renewal/panel.md`.
 
 ## A. 실제 구동 확인 (Chrome, 프록시 54501 + vite 5173, VITE_SUPABASE_URL=http://localhost:54501)

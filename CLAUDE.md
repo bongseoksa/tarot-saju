@@ -114,6 +114,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - `05-ai-spec.md` — AI: 심리 설계, 프롬프트, 모델, 테스트, 하네스
 - `06-infra-spec.md` — 인프라: 배포, AI 서빙, 트래킹, 환경 변수
 - `07-worldview.md` — "점" 세계관 (캐릭터 가문, 확장 시나리오)
+- `08-business-model.md` — 비즈니스 모델 v1 (해석 생성 방식 D-v1, 광고 정책, 계측 이벤트)
 - `backlog.md` — 백로그 (P0/P1/P2)
 
 ### 디자인 (`docs/design/`)
@@ -121,6 +122,12 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - `stitch/card-prompts.md` — 타로 카드 이미지 생성 프롬프트
 - `stitch/figma-prompts.md` — Figma Make 화면별 프롬프트
 - `layout-research.md` — 레이아웃 리서치 + 반응형 개선 제안
+
+### 그 밖의 문서
+- `docs/PROGRESS.md` — 진행 현황, 완료 이력. 스프린트별 지시는 `docs/handoff/`
+- `docs/renewal/README.md` — 리뉴얼 색인 (출시 기안, 고정 패널 루프 측정 기록, 폐기 기록)
+- `docs/knowledge/README.md` — 유형별 전문 지식 조사 (타로, 사주, 점성술, 별자리)
+- `docs/reference/` — 타로 기초, Waite 번역, 사용자 후기, 경쟁 앱 직접 사용 / `docs/legal/` — 약관, 처리방침 / `docs/benchmark/` — 경쟁 서비스 스크린샷
 
 ## Git 컨벤션
 

@@ -1,5 +1,7 @@
 # 패널 판정 2회차 (panel-r2)
 
+> 원자료(2026-12-15 고정 패널 루프). 회차 요약과 판끼리 비교는 `docs/renewal/loop-measurements.md` 참고.
+
 기준 커밋 0876a87, 작업 트리 변경 포함. 날짜 2026-12-15. 판정자는 `docs/renewal/panel.md`만 읽었고 다른 renewal 문서는 읽지 않았다.
 
 ## A. 실제 구동 확인 (Claude in Chrome, 로컬 프록시 54501 + vite 5173)

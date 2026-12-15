@@ -38,7 +38,10 @@
 | 디렉토리 | 설명 |
 |---|---|
 | `docs/reference/` | 타로 기초 지식, Waite Pictorial Key 한글 번역, Cloudflare Tunnel 설정 가이드, [실사용자 후기 & 기대치](../reference/user-reviews.md), [경쟁 앱 직접 사용 검증](../reference/app-hands-on.md) |
+| `docs/knowledge/` | [유형별 전문 지식](../knowledge/README.md): 타로, 사주, 점성술, 별자리의 학습자료, 분석 방식, 제공자 페르소나와 [유형별 서비스 벤치마킹](../knowledge/benchmark.md) |
 | `docs/benchmark/` | 경쟁 서비스 스크린샷 |
+| `docs/renewal/` | [리뉴얼 색인](../renewal/README.md): 출시 기안, 고정 패널 루프 측정 기록, 폐기 기록 |
+| `docs/handoff/` | 스프린트별 작업 지시(완료된 스프린트는 기록용). 진행 현황은 [PROGRESS.md](../PROGRESS.md) |
 | `docs/legal/` | 개인정보처리방침, 이용약관 |
 
 ## 개발 계획 (FE / BE / AI 병렬)
@@ -67,7 +70,7 @@ packages/shared (공유 타입 + 정적 데이터)
 | 작업 | 산출물 | 참조 스펙 |
 |---|---|---|
 | 모노레포 셋업 | `apps/web/`, `packages/shared/`, `supabase/functions/` | 03-frontend-spec |
-| 공유 타입 정의 | `packages/shared/types/` — TarotCard, Spread, DrawnCard, ReadingRequest, ReadingResult, TarotTheme, PendingSession | 02-product-spec (데이터 구조) |
+| 공유 타입 정의 | `packages/shared/src/types.ts` — TarotCard, Spread, DrawnCard, ReadingRequest, ReadingResult, TarotTheme, PendingSession | 02-product-spec (데이터 구조) |
 | 정적 데이터 | `packages/shared/data/` — 카드 22장, 테마 11개, 스프레드 | 02-product-spec (테마 콘텐츠) |
 | API 계약 | interpret endpoint 요청/응답 타입, SSE 이벤트 포맷 | 04-backend-spec (API 설계) |
 | MSW mock handler | `packages/msw-handler/` — interpret mock (정적 해석 반환) | 03-frontend-spec (테스트 전략) |
@@ -111,7 +114,7 @@ interpret Edge Function과 DB를 구현한다. AI 호출은 stub으로 대체.
 
 | 순서 | 작업 | 검증 |
 |---|---|---|
-| 1-1 | prompt-builder 구현 (`packages/shared/prompts/`) | buildPrompt 유닛 테스트 |
+| 1-1 | prompt-builder 구현 (`packages/shared/src/prompts/`) | buildPrompt 유닛 테스트 |
 | 1-2 | 시스템 프롬프트 v1 작성 (심리 설계 6개 규칙 반영) | 로컬 Ollama 수동 테스트 |
 | 1-3 | 쓰리카드 프롬프트 템플릿 구현 | 카테고리별 샘플 해석 생성 |
 | 1-4 | 응답 파싱 (parseResponse) + 출력 가드레일 | 형식/길이/금칙어 검증 |
@@ -153,7 +156,7 @@ Mock/stub을 실제 구현으로 교체하고 E2E 흐름을 검증한다.
 | **계약 변경 시 전 트랙 공유** | `packages/shared/`의 타입이나 API 계약이 변경되면, 변경 사유와 함께 관련 스펙 문서를 즉시 갱신한다 |
 | **Sprint 경계에서 통합 테스트** | Sprint 1 완료 후 반드시 Sprint 2 통합을 수행한다. 독립 개발만으로 넘어가지 않는다 |
 | **MSW mock은 API 계약의 거울** | FE가 사용하는 MSW mock 응답은 BE의 실제 응답 포맷과 항상 일치해야 한다. 계약 변경 시 mock도 갱신한다 |
-| **prompt-builder는 단일 소스** | BE(Edge Function)와 AI(테스트)가 동일한 `packages/shared/prompts/`를 import한다. 복사본을 만들지 않는다 |
+| **prompt-builder는 단일 소스** | BE(Edge Function)와 AI(테스트)가 동일한 `packages/shared/src/prompts/`를 import한다. 복사본을 만들지 않는다 |
 
 ## 핵심 설계 원칙
 

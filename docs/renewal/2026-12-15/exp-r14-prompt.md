@@ -1,6 +1,8 @@
 # 실험 R14: 프롬프트 충돌 규칙 제거가 12B의 '얕다'를 얼마나 메우나 (2026-12-15)
 
-- 레포 `tarot-saju`, 브랜치 `feature/action-checkin`(HEAD `6456891`, 작업 트리에 이번 변경 있음, 코드 수정 없음). 판정 기준은 `docs/renewal/panel.md`, 비교 기준은 `docs/renewal/exp-r13-depth.md`(이하 R13)만 읽고 썼다.
+> 원자료(2026-12-15 고정 패널 루프). 회차 요약과 판끼리 비교는 `docs/renewal/loop-measurements.md` 참고.
+
+- 레포 `tarot-saju`, 브랜치 `feature/action-checkin`(HEAD `6456891`, 작업 트리에 이번 변경 있음, 코드 수정 없음). 판정 기준은 `docs/renewal/panel.md`, 비교 기준은 `docs/renewal/2026-12-15/exp-r13-depth.md`(이하 R13)만 읽고 썼다.
 - 이번 변경(작업 트리, `packages/shared/src/prompts/build-prompt.ts`의 `toDecisionPrompt`, 프록시와 `supabase/functions/_shared/mod.ts`에도 같은 변경): 결론 블록이 있는 요청(mode `summary`, 오늘의 운세 제외)에서 시스템 프롬프트의 충돌 규칙 줄(카드 이름 금지, 양면 진술, 성찰 유도, 역방향 완화, 완전한 부정 금지, "주의가 필요하지만 성장의 기회")과 "카드 해석을 질문에 대한 답처럼 바꾸지는 마세요", "종합 조언의 첫 문장에서 이 상황을 한 번 짚어 공감하고"를 빼고, 기본 규칙 맨 앞에 "근거 카드의 이름은 말해도 되고, 해야 할 것은 ~하세요로 분명히 말하세요"를 넣으며, `## 질문`의 `- 질문:` 줄을 사용자의 고민(concern)으로 바꾼다.
 - 통제 변수: R13과 같은 고민 4건, 같은 고정 카드, saju `{"dayMaster":"갑","todayTenGod":"정인"}`, mode `summary`, 모델 `gemma4:12b`(프록시 기본값). A판, C판 원문은 R13 4장을 그대로 썼다.
 - A'판: 이번 변경이 들어간 작업 트리로 A판과 같은 요청을 보냄. 건마다 2회 생성.
