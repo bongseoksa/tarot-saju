@@ -41,7 +41,7 @@ describe("HomePage pending check-in", () => {
         <HomePage />
       </MemoryRouter>,
     );
-    expect(screen.getByText("어제 정한 행동, 해 보셨나요?")).toBeInTheDocument();
+    expect(screen.getByText("지난번 정한 행동, 해 보셨나요?")).toBeInTheDocument();
     expect(screen.getByText("오늘 저녁 친구에게 먼저 연락하기")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /해 보셨나요/ })).toHaveAttribute("href", "/result/r1");
     useHistoryStore.getState().clear();

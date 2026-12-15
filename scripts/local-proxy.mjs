@@ -133,6 +133,19 @@ const SUMMARY_FORMAT = `## 응답 형식
 
 const CATEGORY_LABELS = { daily: "일상", love: "연애", career: "직장", wealth: "재물", study: "학업", general: "일반" };
 
+// Context from the user's last check-in (same text as packages/shared buildPreviousSection).
+const CHECKIN_LABELS = { done: "됐어요", failed: "안 됐어요", skipped: "안 해봤어요" };
+function buildPreviousSection(previous) {
+  if (!previous) return "";
+  return `## 지난번 이야기
+- 지난번 행동: ${previous.action}
+- 결과: ${CHECKIN_LABELS[previous.status]}
+- 후기: ${previous.note || "(없음)"}
+종합 조언의 첫 문장은 반드시 지난번 결과를 짚는 말로 시작하세요(예: "지난번엔 ~"). 결과가 안 됐어요나 안 해봤어요면 이번 행동은 더 작고 쉬운 것으로 제안하세요.
+
+`;
+}
+
 function localBuildPrompt(request) {
   const theme = THEMES.find((t) => t.id === request.themeId);
   if (!theme) throw new Error(`Unknown themeId: ${request.themeId}`);
@@ -146,7 +159,7 @@ function localBuildPrompt(request) {
     return `### ${position.label}\n- 카드: ${card.nameKo} (${card.name})\n- 방향: ${direction}\n- 키워드: ${meaning}\n- 설명: ${card.description}${contextHint ? `\n- 맥락 힌트: ${contextHint}` : ""}`;
   }).filter(Boolean).join("\n\n");
   const category = CATEGORY_LABELS[theme.category] ?? theme.category;
-  return `${SYSTEM_PROMPT}\n\n## 뽑힌 카드\n\n${cardBlocks}\n\n## 질문\n- 카테고리: ${category}\n- 질문: ${theme.description}\n\n${request.mode === "summary" ? SUMMARY_FORMAT : THREE_CARD_FORMAT}`;
+  return `${SYSTEM_PROMPT}\n\n## 뽑힌 카드\n\n${cardBlocks}\n\n## 질문\n- 카테고리: ${category}\n- 질문: ${theme.description}\n\n${buildPreviousSection(request.previous)}${request.mode === "summary" ? SUMMARY_FORMAT : THREE_CARD_FORMAT}`;
 }
 
 function parseResponse(raw) {
@@ -198,9 +211,9 @@ const server = http.createServer(async (req, res) => {
       sendJson(400, { error: `Invalid request: ${checked.error}` });
       return;
     }
-    const { themeId, cards, mode } = checked.value;
+    const { themeId, cards, mode, previous } = checked.value;
 
-    const prompt = localBuildPrompt({ themeId, cards, mode });
+    const prompt = localBuildPrompt({ themeId, cards, mode, previous });
     console.log(`[proxy] mode=${mode ?? "full"}, themeId=${themeId}, cards=${cards.map(c=>c.cardId).join(",")}`);
 
     let upstream;

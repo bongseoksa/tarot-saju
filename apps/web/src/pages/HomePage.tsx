@@ -64,7 +64,7 @@ export default function HomePage() {
           className="mt-6 flex flex-col items-center gap-2 rounded-2xl border border-primary bg-primary-container py-5"
         >
           <p className="text-sm font-bold text-on-surface">
-            어제 정한 행동, 해 보셨나요?
+            지난번 정한 행동, 해 보셨나요?
           </p>
           <p className="text-xs text-on-surface-variant">
             {pendingCheckin.action}

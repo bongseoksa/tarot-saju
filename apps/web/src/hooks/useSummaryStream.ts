@@ -89,6 +89,7 @@ export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
       ...(previousRef.current ? { previous: previousRef.current } : {}),
     };
 
+    const abort = new AbortController();
     requestInterpretation(
       requestParams,
       {
@@ -118,12 +119,14 @@ export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
         onError: () => fallBack(),
       },
       apiUrl ?? `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/interpret`,
+      abort.signal,
     );
 
     return () => {
       // Ignore any callback that arrives after unmount or a new reading.
       finished = true;
       clearTimeout(timer);
+      abort.abort();
     };
   }, [enabled, themeId, cardsKey, timeoutMs, apiUrl]);
 

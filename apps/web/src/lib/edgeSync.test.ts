@@ -65,3 +65,14 @@ describe("local proxy copy", () => {
     expect(proxy).toContain(SUMMARY_FORMAT);
   });
 });
+
+describe("local proxy previous context", () => {
+  it("builds the previous check-in section like packages/shared", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const proxy = readFileSync(resolve(__dirname, "../../../../scripts/local-proxy.mjs"), "utf8");
+    expect(proxy).toContain("## 지난번 이야기");
+    expect(proxy).toContain("buildPreviousSection(request.previous)");
+    expect(proxy).toMatch(/localBuildPrompt\(\{[^}]*previous/);
+  });
+});

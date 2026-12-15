@@ -128,3 +128,14 @@ describe("previous check-in", () => {
     expect(mocked.mock.calls[mocked.mock.calls.length - 1][0]).toEqual({ themeId: "daily-today", cards, mode: "summary", previous });
   });
 });
+
+describe("abandoned request", () => {
+  it("aborts the in-flight request on unmount", () => {
+    const { unmount } = render();
+    const signal = mocked.mock.calls[mocked.mock.calls.length - 1][3] as AbortSignal | undefined;
+    expect(signal).toBeDefined();
+    expect(signal!.aborted).toBe(false);
+    unmount();
+    expect(signal!.aborted).toBe(true);
+  });
+});
