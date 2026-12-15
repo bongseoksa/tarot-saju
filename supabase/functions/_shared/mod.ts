@@ -191,7 +191,8 @@ export const SUMMARY_FORMAT = `## 응답 형식
 (과거→현재→미래 흐름을 사용자 입장에서 하나로 잇는 조언. "지금~", "앞으로~"처럼 사용자에게 직접 말하세요. 250~350자)
 
 ### 지금 할 행동
-(동사로 끝나는 구체적인 행동 한 줄. 시간, 장소, 대상 중 하나 이상 포함. 오늘 안에 할 수 있는 것, 40자 이내. 예: "오늘 저녁 친구에게 먼저 연락하기")
+쉬운 것: (5분 안에 끝나는 준비나 기록 단계. 동사로 끝나고 40자 이내)
+조금 더: (오늘 안에 할 수 있는 실제 실행. 시간, 장소, 대상 중 하나 이상, 40자 이내)
 
 ### 한줄 요약
 (사용자에게 건네는 한마디, 20자 이내. 예: "지금의 불안은 성장통이에요")
@@ -199,7 +200,8 @@ export const SUMMARY_FORMAT = `## 응답 형식
 주의사항:
 - "### 과거 해석", "### 현재 해석", "### 미래 해석" 섹션은 쓰지 마세요. 위치별 해석은 이미 화면에 있습니다.
 - "이 카드는", "이 카드가" 같은 카드 설명은 하지 마세요.
-- "..."(말줄임표)를 절대 사용하지 마세요.`;
+- "..."(말줄임표)를 절대 사용하지 마세요.
+- 타인을 몰래 살피는 행동(상대 SNS나 프로필 확인 등), 돈을 빌리거나 결제하게 하는 행동, 술이나 굶기처럼 건강을 해치는 행동은 제안하지 마세요.`;
 
 // Context from the user's last check-in, so the advice can pick up where they left off.
 const CHECKIN_LABELS = { done: "됐어요", failed: "안 됐어요", skipped: "안 해봤어요" } as const;
@@ -219,7 +221,7 @@ export function buildPreviousSection(previous?: PreviousCheckin): string {
 - 지난번 행동: ${previous.action}
 - 결과: ${CHECKIN_LABELS[previous.status]}
 - 후기: ${previous.note || "(없음)"}
-종합 조언의 첫 문장은 후기를 짧게 인용해 지난번 결과를 짚으세요(예: "야근 때문에 시간이 없었다고 하셨죠"). 아무에게나 해당하는 칭찬이나 일반론(예: "소중한 선택들을 내려오셨습니다", "당신은 충분히 잘하고 있어요")은 쓰지 마세요. 결과가 안 됐어요나 안 해봤어요면 이번 행동은 시간이나 크기를 줄이고, 줄인 이유를 한 문장으로 말하세요.
+종합 조언의 첫 문장은 후기를 짧게 인용해 지난번 결과를 짚으세요(예: "야근 때문에 시간이 없었다고 하셨죠"). 아무에게나 해당하는 칭찬이나 일반론(예: "소중한 선택들을 내려오셨습니다", "당신은 충분히 잘하고 있어요")은 쓰지 마세요. 결과가 안 됐어요나 안 해봤어요면 이번 행동은 시간이나 크기를 줄이고, 줄인 이유를 한 문장으로 말하세요. 결과가 안 됐어요면 "쉬운 것"은 결과를 내는 행동이 아니라 준비나 기록 단계로 바꾸세요(예: 보내기 → 보낼 문장 3개 적어 두기).
 
 `;
 }
@@ -258,25 +260,55 @@ export function buildPrompt(
   return `${SYSTEM_PROMPT}\n\n## 뽑힌 카드\n\n${cardBlocks}\n\n## 질문\n- 카테고리: ${category}\n- 질문: ${question}\n\n${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${format}`;
 }
 
+export interface ActionOptions {
+  easy: string | null;
+  more: string | null;
+}
+
 export interface ParsedResponse {
   interpretation: string;
   summary: string;
   action: string | null;
+  actions: ActionOptions | null;
+}
+
+// Actions we never show: watching others, money, health risks.
+export const UNSAFE_ACTION_WORDS = ["SNS", "프로필", "몰래", "염탐", "감시", "빌리", "결제", "대출", "술", "굶"];
+
+const isSafeAction = (text: string) => !UNSAFE_ACTION_WORDS.some((word) => text.includes(word));
+
+// Body of the "### 지금 할 행동" section, up to the next heading.
+const ACTION_SECTION = /###\s*지금 할 행동\s*\n([\s\S]*?)(?=\n###|$)/;
+
+function lineAfter(rows: string[], label: string): string | null {
+  const row = rows.find((r) => r.startsWith(label));
+  if (!row) return null;
+  const text = row.slice(label.length).trim();
+  return text && isSafeAction(text) ? text : null;
 }
 
 export function parseResponse(raw: string): ParsedResponse {
   const summaryMatch = raw.match(/###\s*한줄 요약\s*\n(.+)/);
   const summary = summaryMatch ? summaryMatch[1].trim() : "";
-  
-  const actionMatch = raw.match(/###\s*지금 할 행동\s*\n(.+)/);
-  const action = actionMatch ? actionMatch[1].trim() : null;
+
+  const sectionMatch = raw.match(ACTION_SECTION);
+  const rows = sectionMatch ? sectionMatch[1].split("\n").map((r) => r.trim()).filter(Boolean) : [];
+
+  let actions: ActionOptions | null = null;
+  let action: string | null = null;
+  if (rows.some((r) => r.startsWith("쉬운 것:") || r.startsWith("조금 더:"))) {
+    actions = { easy: lineAfter(rows, "쉬운 것:"), more: lineAfter(rows, "조금 더:") };
+    action = actions.easy ?? actions.more;
+  } else if (rows[0] && isSafeAction(rows[0])) {
+    action = rows[0];
+  }
 
   const interpretation = raw
     .replace(/###\s*한줄 요약\s*\n.+/, "")
-    .replace(/###\s*지금 할 행동\s*\n.+/, "")
+    .replace(ACTION_SECTION, "")
     .trim();
 
-  return { interpretation, summary, action };
+  return { interpretation, summary, action, actions };
 }
 
 export interface GuardResult {

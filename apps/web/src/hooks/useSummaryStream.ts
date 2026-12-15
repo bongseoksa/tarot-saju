@@ -16,6 +16,8 @@ export interface SummaryState {
   summary: string;
   source: "llm" | "fallback" | null;
   action: string | null;
+  // Two sizes to choose from, when the model wrote both.
+  actions?: { easy: string | null; more: string | null } | null;
 }
 
 export interface UseSummaryStreamParams {
@@ -106,7 +108,12 @@ export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
         onComplete: (data) => {
           if (finished) return;
           try {
-            const parsed = JSON.parse(data) as { interpretation?: string; summary?: string; action?: string };
+            const parsed = JSON.parse(data) as {
+              interpretation?: string;
+              summary?: string;
+              action?: string;
+              actions?: { easy: string | null; more: string | null } | null;
+            };
             const advice = extractAdvice(parsed.interpretation ?? "");
             if (!advice) throw new Error("Empty advice");
             finish({ 
@@ -114,7 +121,8 @@ export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
               advice, 
               summary: parsed.summary ?? "", 
               source: "llm", 
-              action: parsed.action ?? null 
+              action: parsed.action ?? null,
+              ...(parsed.actions ? { actions: parsed.actions } : {}),
             });
           } catch {
             fallBack();

@@ -80,6 +80,8 @@ export interface ReadingResult {
   previousId?: string;
   createdAt: string;
   concern?: string;
+  // Check-in this reading followed up on, shown as "지난번: ... → ..."
+  previous?: PreviousCheckin;
 }
 
 export interface PendingSession {

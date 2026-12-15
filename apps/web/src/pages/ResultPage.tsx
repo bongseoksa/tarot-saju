@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useParams, Link, useLocation, useNavigate } from "react-router";
 import { useReadingStore } from "@/stores/useReadingStore";
 import { CheckinCard } from "@/components/CheckinCard";
+import { ActionChoice } from "@/components/ActionChoice";
 import { useHistoryStore } from "@/stores/useHistoryStore";
 import { getCardById, getCardImageUrl } from "@/utils/cardUtils";
 import { saveSharedReading } from "@/lib/shareService";
@@ -29,6 +30,8 @@ function parseSections(text: string) {
   }
   return sections;
 }
+
+const CHECKIN_LABELS = { done: "됐어요", failed: "안 됐어요", skipped: "안 해봤어요" } as const;
 
 export default function ResultPage() {
   const { resultId } = useParams<{ resultId: string }>();
@@ -159,6 +162,7 @@ export default function ResultPage() {
       summary,
       action: stream.action ?? undefined,
       ...(concern ? { concern } : {}),
+      ...(previous ? { previous } : {}),
       createdAt: new Date().toISOString(),
     });
     // The follow-up has been asked; do not carry the snapshot into the next reading.
@@ -236,11 +240,24 @@ export default function ResultPage() {
       )}
 
       {/* Suggested action, plus a check-in when the reading is reopened from history */}
-      {action && (
-        <section className="mt-3 rounded-2xl bg-surface-container px-4 py-4">
-          <p className="text-xs font-semibold text-primary">지금 할 행동</p>
-          <p className="mt-1 text-sm font-semibold leading-relaxed text-on-surface">{action}</p>
-        </section>
+      {isLive && stream.actions ? (
+        <ActionChoice
+          actions={stream.actions}
+          previous={previous ?? undefined}
+          onPick={(picked) => resultId && useHistoryStore.getState().setAction(resultId, picked)}
+        />
+      ) : (
+        action && (
+          <section className="mt-3 rounded-2xl bg-surface-container px-4 py-4">
+            {storedResult?.previous && (
+              <p className="mb-2 text-xs text-on-surface-variant">
+                지난번: {storedResult.previous.action} → {CHECKIN_LABELS[storedResult.previous.status]}
+              </p>
+            )}
+            <p className="text-xs font-semibold text-primary">지금 할 행동</p>
+            <p className="mt-1 text-sm font-semibold leading-relaxed text-on-surface">{action}</p>
+          </section>
+        )
       )}
       {action && !isLive && resultId && (
         <CheckinCard

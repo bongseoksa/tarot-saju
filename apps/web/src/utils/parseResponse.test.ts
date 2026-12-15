@@ -112,3 +112,22 @@ describe("action line", () => {
     expect(r.interpretation).toContain("지금은 천천히 움직이세요.");
   });
 });
+
+describe("two-size actions", () => {
+  const raw = "### 종합 조언\n조언\n\n### 지금 할 행동\n쉬운 것: 보낼 문장 3개 메모장에 적어 두기\n조금 더: 오늘 밤 9시에 안부 메시지 보내기\n\n### 한줄 요약\n작게 시작해요";
+  it("parses easy and more, with action = easy", () => {
+    const r = parseResponse(raw);
+    expect(r.actions).toEqual({ easy: "보낼 문장 3개 메모장에 적어 두기", more: "오늘 밤 9시에 안부 메시지 보내기" });
+    expect(r.action).toBe("보낼 문장 3개 메모장에 적어 두기");
+    expect(r.interpretation).not.toContain("쉬운 것");
+    expect(r.summary).toBe("작게 시작해요");
+  });
+  it("drops an unsafe action", () => {
+    const r = parseResponse("### 지금 할 행동\n쉬운 것: 상대 SNS 확인하며 대화 주제 메모하기\n조금 더: 오늘 저녁 먼저 연락하기\n\n### 한줄 요약\n요약");
+    expect(r.actions).toEqual({ easy: null, more: "오늘 저녁 먼저 연락하기" });
+    expect(r.action).toBe("오늘 저녁 먼저 연락하기");
+  });
+  it("still reads a single legacy action line", () => {
+    expect(parseResponse("### 지금 할 행동\n오늘 저녁 친구에게 연락하기\n\n### 한줄 요약\n요약").action).toBe("오늘 저녁 친구에게 연락하기");
+  });
+});

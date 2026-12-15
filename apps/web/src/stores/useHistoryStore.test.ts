@@ -130,3 +130,12 @@ describe("getPendingCheckin", () => {
     expect(useHistoryStore.getState().getPendingCheckin()).toBeUndefined();
   });
 });
+
+describe("setAction", () => {
+  beforeEach(() => useHistoryStore.getState().clear());
+  it("replaces the chosen action on one result", () => {
+    useHistoryStore.getState().addResult(makeResult("a", { action: "쉬운 행동" }));
+    useHistoryStore.getState().setAction("a", "조금 더 행동");
+    expect(useHistoryStore.getState().getResult("a")?.action).toBe("조금 더 행동");
+  });
+});

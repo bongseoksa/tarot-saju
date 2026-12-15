@@ -159,3 +159,17 @@ describe("concern line", () => {
     expect(prompt).toContain("아무에게나 해당하는");
   });
 });
+
+describe("loop-5 prompt rules", () => {
+  it("asks for two action sizes and bans unsafe actions", () => {
+    const prompt = buildPrompt({ themeId: THEMES[0].id, cards: sampleCards, mode: "summary" }, TAROT_CARDS, THREE_CARD_SPREAD);
+    expect(prompt).toContain("쉬운 것:");
+    expect(prompt).toContain("조금 더:");
+    expect(prompt).toContain("SNS");
+  });
+  it("switches a failed action to a preparation step", () => {
+    const previous = { action: "안부 메시지 보내기", status: "failed" as const, note: "" };
+    const prompt = buildPrompt({ themeId: THEMES[0].id, cards: sampleCards, mode: "summary", previous }, TAROT_CARDS, THREE_CARD_SPREAD);
+    expect(prompt).toContain("준비나 기록");
+  });
+});
