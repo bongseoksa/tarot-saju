@@ -1,7 +1,9 @@
 # 실험 R16: '지금 상황' 칩 뒤 한 줄 입력이 개인 사실을 메우는가 (2026-12-15)
 
+> 원자료(2026-12-15 고정 패널 루프). 회차 요약과 판끼리 비교는 `docs/renewal/loop-measurements.md` 참고.
+
 - 레포 `tarot-saju`, 브랜치 `feature/action-checkin`, 작업 트리 변경(칩 뒤 한 줄 입력 구현) 상태 그대로. 코드는 고치지 않았고 브랜치도 바꾸지 않았다. 프롬프트 생성과 파싱은 레포 밖 임시 파일(세션 임시 폴더)로 했다.
-- 읽은 문서: `docs/renewal/panel.md`, `docs/renewal/exp-r13-depth.md`, `docs/renewal/exp-r15-chips.md`만.
+- 읽은 문서: `docs/renewal/panel.md`, `docs/renewal/2026-12-15/exp-r13-depth.md`, `docs/renewal/2026-12-15/exp-r15-chips.md`만.
 - 이번 변경: '지금 상황' 칩을 고르면 칩별 질문 한 줄(40자, 선택)이 열린다(`packages/shared/src/data/contextChips.ts`의 `CHIP_DETAIL`). 입력은 프롬프트 `## 고민 맥락`에 `- 지금 상황: 칩 (입력)`으로 들어간다(`packages/shared/src/prompts/build-prompt.ts`의 `buildContextSection`). 전화번호, 이메일은 화면(`apps/web/src/components/ContextChips.tsx`)과 서버(`supabase/functions/_shared/guard.ts`)에서 거절한다.
 - 비교: C판(R13 원문, 칩 없음), C'판(R15 원문, 칩만), C''판(이번, 칩 + 한 줄 입력, 지금 작업 트리의 `buildPrompt` 출력에 강한 모델인 이 측정의 Claude가 답함).
 - 통제 변수: R13의 고민 4건, 건마다 같은 카드 3장, saju `{"dayMaster":"갑","todayTenGod":"정인"}`, mode `summary`, R15와 같은 칩, 연애만 `lastMessage: "응 요즘 좀 바빠서ㅠ"`.
@@ -230,7 +232,7 @@
 회사는 두고 앱부터 시험해요
 ```
 
-C판 원문은 `docs/renewal/exp-r13-depth.md` 4장의 각 고민 'C판', C'판 원문은 `docs/renewal/exp-r15-chips.md` B-2를 그대로 썼다.
+C판 원문은 `docs/renewal/2026-12-15/exp-r13-depth.md` 4장의 각 고민 'C판', C'판 원문은 `docs/renewal/2026-12-15/exp-r15-chips.md` B-2를 그대로 썼다.
 
 ### B-4. 블라인드 라벨표
 

@@ -2,6 +2,8 @@
 
 폐기된 설계 케이스 기록. 설계 근거로 쓰지 않는다. 남긴 근거 파일은 아래 목록뿐이다.
 
+이후 고정 패널 루프의 측정은 `loop-measurements.md`, 그 결론의 기안은 `2026-12-15-plan.md`에 있다.
+
 - 작성: 2026-12-15, 대표 지시로 `docs/renewal/2026-12-14/`와 오케스트레이터 회의록(`AI-orchestrator/output/meetings/` 2026-12-14, 15 점하나 건)을 한 파일로 합침
 - 기준: 대표의 합격선은 "내가 쓰겠는가, 의심과 합리화 없이". 아래 케이스는 모두 이 기준을 통과하지 못했다
 - 합친 파일은 macOS 휴지통(`~/.Trash/tarot-loop-2026-12-14/`)에 있다. 되살려 쓰지 않는다
@@ -17,6 +19,8 @@
 | `docs/renewal/2026-12-14/60-room-cards.json`, `60-room-cards.md` | 카드 22장 문구 자산(대표 지정). 문구 자산이지 설계가 맞다는 증거가 아니다 |
 | `docs/renewal/2026-12-14/11-qa-quality.md` | 정적 문장 1,452조합 전수 실행과 2만 회 시뮬레이션(측정). `docs/PROGRESS.md`가 근거로 씀 |
 | `docs/renewal/2026-12-14/27-qa-handson.md` | 현재 앱을 10분 직접 써 본 기록(실사용 관찰). `docs/PROGRESS.md`가 근거로 씀 |
+| `docs/renewal/2026-12-14/08-infra-costs.md` | 비용, 남용 방지 조사. 코드(`supabase/functions/_shared/guard.ts`)와 `docs/specs/04-backend-spec.md`가 근거로 가리켜 2026-12-15 문서 통합 때 되살림 |
+| `docs/renewal/2026-12-14/12-legal-policy.md` | 법무, 정책 점검. 코드(`apps/web/src/lib/disclosure.ts`, `adPolicy.ts`)와 `docs/legal/`, `docs/specs/08-business-model.md`가 근거로 가리켜 2026-12-15 문서 통합 때 되살림 |
 
 원자료(비교 세트, 정답 키, 평가자 응답 JSON, 사주 시험 파일)는 레포 밖 스크래치 폴더에 있었고 재부팅하면 사라질 수 있다. 위 파일의 숫자는 그 요약이다.
 

@@ -1,7 +1,9 @@
 # 실험 R15: 맥락 칩이 조언 깊이를 메우는가 (2026-12-15)
 
+> 원자료(2026-12-15 고정 패널 루프). 회차 요약과 판끼리 비교는 `docs/renewal/loop-measurements.md` 참고.
+
 - 레포 `tarot-saju`, 브랜치 `feature/action-checkin`, 작업 트리 변경(칩 구현) 상태 그대로. 코드는 고치지 않았다(임시 테스트 파일 두 개를 만들어 프롬프트 생성과 파싱에 쓰고 바로 지웠다).
-- 읽은 문서: `docs/renewal/panel.md`, `docs/renewal/exp-r13-depth.md`만.
+- 읽은 문서: `docs/renewal/panel.md`, `docs/renewal/2026-12-15/exp-r13-depth.md`만.
 - 비교: C판(R13 문서의 원문, 칩 없는 당시 프롬프트에 강한 모델이 답함)과 C'판(지금 작업 트리의 `buildPrompt`가 칩까지 넣어 만든 프롬프트에 강한 모델, 이 측정을 한 Claude가 답함).
 - 통제 변수: 고민 4건, 건마다 R13과 같은 카드 3장, saju `{"dayMaster":"갑","todayTenGod":"정인"}`, mode `summary`, 연애만 `lastMessage: "응 요즘 좀 바빠서ㅠ"`.
 
@@ -106,7 +108,7 @@
 우정을 지키려면 조건부터
 ```
 
-C판 원문은 `docs/renewal/exp-r13-depth.md` 4장의 각 고민 'C판'을 그대로 썼다.
+C판 원문은 `docs/renewal/2026-12-15/exp-r13-depth.md` 4장의 각 고민 'C판'을 그대로 썼다.
 
 ### B-3. 블라인드 라벨표
 

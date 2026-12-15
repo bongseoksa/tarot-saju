@@ -6,15 +6,15 @@
 
 ## 1. 문서 먼저, 코드는 나중에
 
-- 코드 작성 전에 `docs/frontend/` 세부 계획서를 먼저 작성하거나 확인한다.
-- `docs/frontend/implementation-plan.md`의 Phase 상태를 확인하고, 해당 Phase의 세부 계획서에 따라 작업한다.
-- 세부 계획서가 없는 Phase는 계획서를 먼저 작성한 후 구현에 들어간다.
+- 코드 작성 전에 `docs/handoff/` 스프린트 문서(세부 계획서)를 먼저 작성하거나 확인한다.
+- `docs/PROGRESS.md`의 Task 상태를 확인하고, 해당 스프린트 문서에 따라 작업한다.
+- 세부 계획서가 없는 작업은 계획서를 먼저 작성한 후 구현에 들어간다.
 
 ## 2. 작업 후 문서 최신화
 
 - 코드 변경(생성, 수정, 삭제) 후 반드시 관련 `docs/` 문서를 최신 상태로 업데이트한다.
-- Phase 세부 계획서의 체크리스트를 `[x]`로 갱신한다.
-- `docs/frontend/implementation-plan.md`의 Phase 상태를 갱신한다.
+- 스프린트 문서의 체크리스트를 `[x]`로 갱신한다.
+- `docs/PROGRESS.md`의 Task 상태를 갱신한다.
 - 코드와 문서의 불일치를 방지하기 위해, 작업 완료 시 관련 스펙 문서의 변경 필요 여부를 확인하고 반영한다.
 
 ## 3. TDD — 테스트 먼저 작성
@@ -32,10 +32,10 @@
 
 ### 디자인 참조 — Stitch MCP
 
-- 화면(UI) 작업 시 `docs/design/reference.md`에 정의된 Stitch 스크린 ID를 참조한다.
+- 화면(UI) 작업 시 `docs/handoff/page-design-guide.md`의 화면별 시안 매핑을 참조한다.
 - Stitch MCP (`mcp__stitch__get_screen`)를 통해 최신 디자인을 확인한 후 구현한다.
 - 카드 이미지는 `docs/design/stitch/cards/`에 정의된 에셋을 사용한다.
-- 로컬 HTML(`docs/design/stitch/screens/*.html`)은 참고용이며, Stitch MCP가 최신 소스이다.
+- 로컬 HTML(`docs/design/stitch/stitch_jeomhana_mvp_v2/*/code.html`)은 참고용이며, Stitch MCP가 최신 소스이다.
 
 ### 코드 검증 — context7 + chrome-devtools MCP
 
@@ -47,7 +47,7 @@
 
 ## 5. 스펙 문서 준수
 
-- 기능 구현은 `docs/specs/02-taro-mvp.md`의 사용자 흐름, 데이터 구조, 라우팅 정의를 따른다.
+- 기능 구현은 `docs/specs/02-product-spec.md`의 사용자 흐름, 데이터 구조, 라우팅 정의를 따른다.
 - 디자인은 `docs/design/stitch/design-system.md`의 디자인 시스템을 따른다.
 - 임의로 스펙에 없는 기능을 추가하거나, 스펙과 다른 구조로 구현하지 않는다.
 

@@ -1,5 +1,7 @@
 # 판정 패널 3회차 (panel-r3)
 
+> 원자료(2026-12-15 고정 패널 루프). 회차 요약과 판끼리 비교는 `docs/renewal/loop-measurements.md` 참고.
+
 기준 커밋 ebb3860, 작업 트리 변경 포함 (브랜치 `feature/action-checkin`). 날짜 2026-12-15. 판정 규칙과 20명은 `docs/renewal/panel.md`.
 
 ## A. 실제 구동 확인 (Claude in Chrome, 프록시 54501 + 개발 서버 5173)

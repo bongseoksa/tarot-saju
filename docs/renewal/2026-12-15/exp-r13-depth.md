@@ -1,5 +1,7 @@
 # 실험 R13: '조언이 얕다'의 원인, 맥락인가 모델인가 (2026-12-15)
 
+> 원자료(2026-12-15 고정 패널 루프). 회차 요약과 판끼리 비교는 `docs/renewal/loop-measurements.md` 참고.
+
 - 레포 `tarot-saju`, 브랜치 `feature/action-checkin`(HEAD 기준, 코드 수정 없음). 판정 기준은 `docs/renewal/panel.md`만 읽고 썼다.
 - 통제 변수: 고민 4건, 건마다 고정 카드 3장(세 판 공통), saju `{"dayMaster":"갑","todayTenGod":"정인"}`, mode `summary`.
 - A판: 지금 앱 그대로(로컬 프록시 `scripts/local-proxy.mjs`, 모델 `gemma4:12b`). B판: concern에 상황, 상대, 바라는 결과만 덧붙임(나머지 A와 같음). C판: A판 요청으로 `packages/shared`의 `buildPrompt`가 만든 프롬프트에 더 강한 모델(이 실험을 진행한 Claude)이 직접 답함.

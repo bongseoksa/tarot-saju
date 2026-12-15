@@ -279,7 +279,7 @@ function buildPrompt(request: ReadingRequest, cards: TarotCard[], spread: Spread
 
 ### 테마 콘텐츠 목록
 
-> 데이터 구조 상세: [02-taro-mvp.md](./02-taro-mvp.md)의 TarotTheme 참조
+> 데이터 구조 상세: [02-product-spec.md](./02-product-spec.md)의 TarotTheme 참조
 
 ```typescript
 const TAROT_THEMES: TarotTheme[] = [

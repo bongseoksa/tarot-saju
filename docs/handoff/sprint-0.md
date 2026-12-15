@@ -1,5 +1,7 @@
 # Sprint 0: 공통 기반
 
+> 기록용(완료된 스프린트, 파일 경로는 당시 기준). 현재 상태는 [PROGRESS.md](../PROGRESS.md)와 코드 참고.
+
 > 목표: 3개 트랙(FE/BE/AI)이 독립적으로 작업 가능한 계약(contract) 확정
 >
 > [← 진행 관리](../PROGRESS.md)

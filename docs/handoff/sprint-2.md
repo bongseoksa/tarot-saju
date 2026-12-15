@@ -1,5 +1,7 @@
 # Sprint 2: 통합
 
+> 기록용(완료된 스프린트, 파일 경로는 당시 기준). 현재 상태는 [PROGRESS.md](../PROGRESS.md)와 코드 참고.
+
 > Mock/stub을 실제 구현으로 교체하고 E2E 흐름 검증.
 >
 > [← 진행 관리](../PROGRESS.md)

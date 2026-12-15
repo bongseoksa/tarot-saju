@@ -112,7 +112,7 @@
 
 ## 반응형 레이아웃
 
-> 레이아웃 리서치 상세: `docs/specs/deep-research-report.md`
+> 레이아웃 리서치 상세: `docs/design/layout-research.md`
 
 ### 레이아웃 조합 원칙
 

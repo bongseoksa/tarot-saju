@@ -91,7 +91,7 @@ packages/shared/       — 공유 타입, 정적 데이터, 프롬프트 빌더
 supabase/functions/    — Supabase Edge Functions (interpret, og-image)
 supabase/migrations/   — PostgreSQL 마이그레이션
 scripts/               — 로컬 프록시, AI 테스트
-docs/                  — 스펙, 디자인, 참고 자료
+docs/                  — 스펙, 디자인, 참고 자료, 리뉴얼 기록 (docs/renewal/README.md)
 ```
 
 ## 스펙 문서
