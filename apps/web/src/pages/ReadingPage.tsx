@@ -11,7 +11,7 @@ import { nextReadingIndex, shouldShowInterstitial } from "@/lib/adPolicy";
 export default function ReadingPage() {
   const { themeId } = useParams<{ themeId: string }>();
   const navigate = useNavigate();
-  const { cards, setTheme, addCard, reset } = useReadingStore();
+  const { cards, setTheme, addCard, clearDraw } = useReadingStore();
 
   const theme = THEMES.find((t) => t.id === themeId);
   // Shuffle once per visit so a spot on the grid does not map to a fixed card.
@@ -19,8 +19,8 @@ export default function ReadingPage() {
 
   useEffect(() => {
     if (themeId) setTheme(themeId);
-    return () => reset();
-  }, [themeId, setTheme, reset]);
+    return () => clearDraw();
+  }, [themeId, setTheme, clearDraw]);
 
   if (!theme) {
     navigate("/", { replace: true });

@@ -49,12 +49,19 @@ export interface ReadingRequest {
   themeId: string;
   cards: DrawnCard[];
   mode?: "full" | "summary";
+  previous?: PreviousCheckin;
 }
 
 export interface DrawnCard {
   cardId: number;
   positionIndex: number;
   isReversed: boolean;
+}
+
+export interface PreviousCheckin {
+  action: string;
+  status: 'done'|'failed'|'skipped';
+  note: string;
 }
 
 export interface ReadingResult {
@@ -69,6 +76,7 @@ export interface ReadingResult {
     note: string;
     updatedAt: string;
   };
+  previousId?: string;
   createdAt: string;
 }
 

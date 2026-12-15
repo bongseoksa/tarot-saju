@@ -1,10 +1,11 @@
-import type { DrawnCard } from "@shared/types";
+import type { DrawnCard, PreviousCheckin } from "@shared/types";
 
 /** POST /functions/v1/interpret request body */
 export interface InterpretRequest {
   themeId: string;
   cards: DrawnCard[];
   mode?: "full" | "summary";
+  previous?: PreviousCheckin;
 }
 
 /** SSE event type */

@@ -60,10 +60,17 @@ export interface DrawnCard {
   isReversed: boolean;
 }
 
+export interface PreviousCheckin {
+  action: string;
+  status: "done" | "failed" | "skipped";
+  note: string;
+}
+
 export interface ReadingRequest {
   themeId: string;
   cards: DrawnCard[];
   mode?: "full" | "summary";
+  previous?: PreviousCheckin;
 }
 
 export type SSEEventType = "chunk" | "done" | "error";
@@ -193,6 +200,20 @@ export const SUMMARY_FORMAT = `## 응답 형식
 - "이 카드는", "이 카드가" 같은 카드 설명은 하지 마세요.
 - "..."(말줄임표)를 절대 사용하지 마세요.`;
 
+// Context from the user's last check-in, so the advice can pick up where they left off.
+const CHECKIN_LABELS = { done: "됐어요", failed: "안 됐어요", skipped: "안 해봤어요" } as const;
+
+export function buildPreviousSection(previous?: PreviousCheckin): string {
+  if (!previous) return "";
+  return `## 지난번 이야기
+- 지난번 행동: ${previous.action}
+- 결과: ${CHECKIN_LABELS[previous.status]}
+- 후기: ${previous.note || "(없음)"}
+종합 조언의 첫 문장은 반드시 지난번 결과를 짚는 말로 시작하세요(예: "지난번엔 ~"). 결과가 안 됐어요나 안 해봤어요면 이번 행동은 더 작고 쉬운 것으로 제안하세요.
+
+`;
+}
+
 export function buildPrompt(
   request: ReadingRequest,
   cards: TarotCard[],
@@ -224,7 +245,7 @@ export function buildPrompt(
   const question = theme.description;
 
   const format = request.mode === "summary" ? SUMMARY_FORMAT : THREE_CARD_FORMAT;
-  return `${SYSTEM_PROMPT}\n\n## 뽑힌 카드\n\n${cardBlocks}\n\n## 질문\n- 카테고리: ${category}\n- 질문: ${question}\n\n${format}`;
+  return `${SYSTEM_PROMPT}\n\n## 뽑힌 카드\n\n${cardBlocks}\n\n## 질문\n- 카테고리: ${category}\n- 질문: ${question}\n\n${buildPreviousSection(request.previous)}${format}`;
 }
 
 export interface ParsedResponse {

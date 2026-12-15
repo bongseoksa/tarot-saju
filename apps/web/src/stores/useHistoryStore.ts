@@ -10,6 +10,7 @@ interface HistoryState {
   addResult: (result: ReadingResult) => void;
   getResult: (id: string) => ReadingResult | undefined;
   setCheckin: (resultId: string, checkin: { status: 'done' | 'failed' | 'skipped'; note: string; updatedAt: string }) => void;
+  getPendingCheckin: () => ReadingResult | undefined;
   clear: () => void;
 }
 
@@ -32,6 +33,7 @@ export const useHistoryStore = create<HistoryState>()(
           }));
         }
       },
+      getPendingCheckin: () => get().results.find((r) => !!r.action && !r.checkin),
       clear: () => set({ results: [] }),
     }),
     {

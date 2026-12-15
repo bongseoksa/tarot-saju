@@ -23,3 +23,27 @@ describe("HomePage", () => {
     expect(screen.queryByText(/카드 한 장/)).not.toBeInTheDocument();
   });
 });
+
+describe("HomePage pending check-in", () => {
+  it("shows the newest action without a check-in and links to that reading", async () => {
+    const { useHistoryStore } = await import("@/stores/useHistoryStore");
+    useHistoryStore.getState().clear();
+    useHistoryStore.getState().addResult({
+      id: "r1",
+      request: { themeId: "daily-today", cards: [] },
+      interpretation: "",
+      summary: "",
+      action: "오늘 저녁 친구에게 먼저 연락하기",
+      createdAt: "2026-12-14T00:00:00Z",
+    });
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("어제 정한 행동, 해 보셨나요?")).toBeInTheDocument();
+    expect(screen.getByText("오늘 저녁 친구에게 먼저 연락하기")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /해 보셨나요/ })).toHaveAttribute("href", "/result/r1");
+    useHistoryStore.getState().clear();
+  });
+});

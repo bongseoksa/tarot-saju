@@ -7,6 +7,7 @@ export type {
   DrawnCard,
   ReadingResult,
   PendingSession,
+  PreviousCheckin,
 } from "@shared/types";
 
 export { THEMES } from "@shared/data/themes";

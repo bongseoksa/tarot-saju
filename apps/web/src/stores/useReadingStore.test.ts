@@ -47,3 +47,26 @@ describe("useReadingStore", () => {
     expect(useReadingStore.getState().cards).toHaveLength(0);
   });
 });
+
+describe("previous check-in snapshot", () => {
+  it("keeps previous across setTheme and clears it on reset", () => {
+    const previous = { action: "친구에게 연락하기", status: "skipped" as const, note: "" };
+    useReadingStore.getState().setPrevious(previous);
+    useReadingStore.getState().setTheme("daily-today");
+    expect(useReadingStore.getState().previous).toEqual(previous);
+    useReadingStore.getState().reset();
+    expect(useReadingStore.getState().previous).toBeNull();
+  });
+});
+
+describe("clearDraw", () => {
+  it("clears the draw but keeps the previous snapshot", () => {
+    const previous = { action: "친구에게 연락하기", status: "done" as const, note: "" };
+    useReadingStore.getState().setPrevious(previous);
+    useReadingStore.getState().setTheme("daily-today");
+    useReadingStore.getState().clearDraw();
+    expect(useReadingStore.getState().themeId).toBeNull();
+    expect(useReadingStore.getState().previous).toEqual(previous);
+    useReadingStore.getState().reset();
+  });
+});

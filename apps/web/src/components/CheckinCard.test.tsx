@@ -29,3 +29,15 @@ describe("CheckinCard", () => {
     expect(screen.queryByRole("button", { name: "저장" })).toBeNull();
   });
 });
+
+describe("CheckinCard follow-up", () => {
+  it("offers '이어서 보기' after saving and passes the snapshot", () => {
+    const onContinue = vi.fn();
+    render(<CheckinCard action="친구에게 연락하기" onSave={vi.fn()} onContinue={onContinue} />);
+    expect(screen.queryByRole("button", { name: "이어서 보기" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "안 됐어요" }));
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    fireEvent.click(screen.getByRole("button", { name: "이어서 보기" }));
+    expect(onContinue).toHaveBeenCalledWith({ action: "친구에게 연락하기", status: "failed", note: "" });
+  });
+});

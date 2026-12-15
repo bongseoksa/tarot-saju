@@ -120,3 +120,11 @@ describe("useSummaryStream", () => {
     expect(summaryEvents()).toHaveLength(0);
   });
 });
+
+describe("previous check-in", () => {
+  it("sends the previous snapshot with the summary request", () => {
+    const previous = { action: "친구에게 연락하기", status: "failed" as const, note: "" };
+    render({ previous });
+    expect(mocked.mock.calls[mocked.mock.calls.length - 1][0]).toEqual({ themeId: "daily-today", cards, mode: "summary", previous });
+  });
+});

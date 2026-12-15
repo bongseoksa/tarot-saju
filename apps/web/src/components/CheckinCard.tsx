@@ -15,10 +15,12 @@ const labelOf = (status: Checkin["status"]) => OPTIONS.find((o) => o.status === 
 interface CheckinCardProps {
   initial?: Checkin;
   onSave: (checkin: Checkin) => void;
+  action?: string;
+  onContinue?: (p: { action: string; status: Checkin["status"]; note: string }) => void;
 }
 
 // Lets a returning user record how the suggested action went (stored locally, no sign-up).
-export function CheckinCard({ initial, onSave }: CheckinCardProps) {
+export function CheckinCard({ initial, onSave, action, onContinue }: CheckinCardProps) {
   const [saved, setSaved] = useState<Checkin | undefined>(initial);
   const [status, setStatus] = useState<Checkin["status"] | null>(null);
   const [note, setNote] = useState("");
@@ -30,6 +32,15 @@ export function CheckinCard({ initial, onSave }: CheckinCardProps) {
         <p className="text-xs font-semibold text-primary">{justSaved ? "기록했어요" : "남긴 기록"}</p>
         <p className="mt-1 text-sm font-semibold text-on-surface">{labelOf(saved.status)}</p>
         {saved.note && <p className="mt-1 text-sm text-on-surface-variant">{saved.note}</p>}
+        {action && onContinue && (
+          <button
+            type="button"
+            onClick={() => onContinue({ action, status: saved.status, note: saved.note })}
+            className="mt-3 w-full rounded-full bg-primary py-2.5 text-sm font-semibold text-on-primary"
+          >
+            이어서 보기
+          </button>
+        )}
       </section>
     );
   }

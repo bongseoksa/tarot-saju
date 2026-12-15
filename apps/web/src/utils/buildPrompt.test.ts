@@ -128,3 +128,19 @@ describe("buildPrompt", () => {
     expect(prompt).toContain("### 한줄 요약");
   });
 });
+
+describe("previous check-in context", () => {
+  const previous = { action: "오늘 저녁 친구에게 먼저 연락하기", status: "failed" as const, note: "용기가 안 났어요" };
+  it("adds the previous action, result and note in summary mode", () => {
+    const prompt = buildPrompt({ themeId: THEMES[0].id, cards: sampleCards, mode: "summary", previous }, TAROT_CARDS, THREE_CARD_SPREAD);
+    expect(prompt).toContain("## 지난번 이야기");
+    expect(prompt).toContain("오늘 저녁 친구에게 먼저 연락하기");
+    expect(prompt).toContain("안 됐어요");
+    expect(prompt).toContain("용기가 안 났어요");
+    expect(prompt).toContain("지난번");
+  });
+  it("leaves the prompt unchanged without previous", () => {
+    const req = { themeId: THEMES[0].id, cards: sampleCards, mode: "summary" as const };
+    expect(buildPrompt(req, TAROT_CARDS, THREE_CARD_SPREAD)).not.toContain("## 지난번 이야기");
+  });
+});

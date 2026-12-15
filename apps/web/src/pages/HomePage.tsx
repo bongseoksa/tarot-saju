@@ -6,6 +6,7 @@ import type { CategoryId } from "@/data/categories";
 import mascotIdle from "@/assets/mascot/mascot-idle.png";
 import { DISCLOSURE } from "@/lib/disclosure";
 import { HAS_AD_CONTENT } from "@/lib/adPolicy";
+import { useHistoryStore } from "@/stores/useHistoryStore";
 
 const QUICK_ACTIONS = THEMES.filter((t) => t.category === "daily");
 const QUICK_ICONS: Record<string, string> = {
@@ -15,6 +16,7 @@ const QUICK_ICONS: Record<string, string> = {
 
 export default function HomePage() {
   const [activeCategory, setActiveCategory] = useState<CategoryId | null>(null);
+  const pendingCheckin = useHistoryStore((s) => s.getPendingCheckin());
 
   const filteredThemes = activeCategory
     ? THEMES.filter((t) => t.category === activeCategory)
@@ -54,6 +56,21 @@ export default function HomePage() {
           </Link>
         ))}
       </section>
+
+      {/* Pending Checkin Card */}
+      {pendingCheckin && (
+        <Link
+          to={`/result/${pendingCheckin.id}`}
+          className="mt-6 flex flex-col items-center gap-2 rounded-2xl border border-primary bg-primary-container py-5"
+        >
+          <p className="text-sm font-bold text-on-surface">
+            어제 정한 행동, 해 보셨나요?
+          </p>
+          <p className="text-xs text-on-surface-variant">
+            {pendingCheckin.action}
+          </p>
+        </Link>
+      )}
 
       {/* Category Chips */}
       <nav className="mt-6 flex gap-2 overflow-x-auto" aria-label="카테고리">

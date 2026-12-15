@@ -180,3 +180,17 @@ describe("clientIp", () => {
     expect(clientIp(new Headers())).toBe("unknown");
   });
 });
+
+describe("previous check-in field", () => {
+  const base = { themeId: known.themeIds[0], cards: goodCards, mode: "summary" };
+  it("accepts a valid previous snapshot and passes it through", () => {
+    const previous = { action: "친구에게 연락하기", status: "done", note: "연락했어요" };
+    const r = validateReadingRequest({ ...base, previous }, known);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.value.previous).toEqual(previous);
+  });
+  it("rejects an unknown status or an over-long text", () => {
+    expect(validateReadingRequest({ ...base, previous: { action: "a", status: "maybe", note: "" } }, known).ok).toBe(false);
+    expect(validateReadingRequest({ ...base, previous: { action: "가".repeat(81), status: "done", note: "" } }, known).ok).toBe(false);
+  });
+});

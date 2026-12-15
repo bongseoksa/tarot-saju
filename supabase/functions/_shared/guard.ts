@@ -19,6 +19,7 @@ export interface ValidReadingRequest {
   themeId: string;
   cards: ValidCard[];
   mode: InterpretMode;
+  previous?: { action: string; status: "done" | "failed" | "skipped"; note: string };
 }
 
 export type ValidationResult =
@@ -35,7 +36,7 @@ const MODES: readonly InterpretMode[] = ["full", "summary"];
 
 export function validateReadingRequest(body: unknown, known: KnownIds): ValidationResult {
   if (typeof body !== "object" || body === null) return { ok: false, error: "body must be an object" };
-  const { themeId, cards, mode } = body as Record<string, unknown>;
+  const { themeId, cards, mode, previous } = body as Record<string, unknown>;
 
   if (typeof themeId !== "string" || !known.themeIds.includes(themeId)) {
     return { ok: false, error: "unknown themeId" };
@@ -68,7 +69,21 @@ export function validateReadingRequest(body: unknown, known: KnownIds): Validati
     return { ok: false, error: "positions must be unique" };
   }
 
-  return { ok: true, value: { themeId, cards: clean, mode: (mode as InterpretMode | undefined) ?? "full" } };
+  let prev: ValidReadingRequest["previous"];
+  if (previous !== undefined) {
+    const p = previous as Record<string, unknown> | null;
+    const okText = (v: unknown, min: number) => typeof v === "string" && v.length >= min && v.length <= 80;
+    if (typeof p !== "object" || p === null || !okText(p.action, 1) || !okText(p.note, 0) ||
+        !["done", "failed", "skipped"].includes(p.status as string)) {
+      return { ok: false, error: "invalid previous" };
+    }
+    prev = { action: p.action as string, status: p.status as "done" | "failed" | "skipped", note: p.note as string };
+  }
+
+  return {
+    ok: true,
+    value: { themeId, cards: clean, mode: (mode as InterpretMode | undefined) ?? "full", ...(prev ? { previous: prev } : {}) },
+  };
 }
 
 // ─── Origin allowlist ───────────────────────────────────────────────

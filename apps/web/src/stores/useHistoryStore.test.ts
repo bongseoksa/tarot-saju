@@ -115,3 +115,18 @@ describe("setCheckin", () => {
     expect(useHistoryStore.getState().getResult("id2")?.checkin).toBeUndefined();
   });
 });
+
+describe("getPendingCheckin", () => {
+  beforeEach(() => useHistoryStore.getState().clear());
+  it("returns the newest result with an action and no check-in", () => {
+    const s = useHistoryStore.getState();
+    s.addResult(makeResult("old", { action: "예전 행동" }));
+    s.addResult(makeResult("plain"));
+    s.addResult(makeResult("done", { action: "끝난 행동", checkin: { status: "done", note: "", updatedAt: "2026-12-15T00:00:00Z" } }));
+    expect(useHistoryStore.getState().getPendingCheckin()?.id).toBe("old");
+  });
+  it("returns undefined when nothing is pending", () => {
+    useHistoryStore.getState().addResult(makeResult("plain"));
+    expect(useHistoryStore.getState().getPendingCheckin()).toBeUndefined();
+  });
+});
