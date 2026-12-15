@@ -277,7 +277,7 @@
 - **URL**: [초급](https://www.ajou.ac.kr/cll/sub01/sub-human/saju-myung-ri-haksil-exhibition-introduction.do) · [고급](https://www.ajou.ac.kr/cll/sub01/sub-human/group-counseling-for-office-workers.do)
 - **확인 수준**: B
 
-자격 참고: 글로벌사이버대 동양학과 안내문은 명리상담사를 등록은 됐지만 국가 공인은 아닌 민간자격으로 설명한다고 검색 결과에 나온다(C, 원문 미열람). 캐릭터 소개에 자격증을 가진 것처럼 쓰지 않는다.
+자격 참고: 글로벌사이버대는 명리상담사가 등록은 됐지만 국가 공인은 아닌 민간자격이라고 안내한다([자격 안내](https://www.global.ac.kr/user/nd5658.do), A. 자세한 내용은 [교육과정 비교](../academic/curriculum.md)). 캐릭터 소개에 자격증을 가진 것처럼 쓰지 않는다.
 
 ## 확인하지 못한 것
 
