@@ -2,7 +2,7 @@ import type { ReadingRequest, TarotCard, Spread, PreviousCheckin, BlockReason } 
 import { THEMES } from "@shared/data/themes";
 import { SYSTEM_PROMPT } from "@shared/prompts/system-prompt";
 import { THREE_CARD_FORMAT } from "@shared/prompts/v1-three-card";
-import { SUMMARY_FORMAT } from "@shared/prompts/v2-summary";
+import { SUMMARY_FORMAT, DRAFT_FORMAT } from "@shared/prompts/v2-summary";
 
 const CATEGORY_LABELS: Record<string, string> = {
   daily: "일상",
@@ -83,5 +83,5 @@ export function buildPrompt(
 
 
   // "summary" mode asks only for the overall advice; per-position text is built statically on the client.
-  return `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${request.mode === "summary" ? SUMMARY_FORMAT : THREE_CARD_FORMAT}`;
+  return `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${request.mode === "summary" ? SUMMARY_FORMAT + (theme.category === "love" ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
 }

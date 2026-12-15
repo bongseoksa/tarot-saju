@@ -187,3 +187,17 @@ describe("loop-6 prompt rules", () => {
     expect(prompt).toContain("미래 자리 카드");
   });
 });
+
+describe("message drafts for love themes", () => {
+  it("asks love themes for three ready-to-send messages", () => {
+    const love = THEMES.find((t) => t.category === "love")!;
+    const prompt = buildPrompt({ themeId: love.id, cards: sampleCards, mode: "summary" }, TAROT_CARDS, THREE_CARD_SPREAD);
+    expect(prompt).toContain("### 보낼 메시지");
+    expect(prompt).toContain("가볍게:");
+    expect(prompt).toContain("솔직하게:");
+  });
+  it("does not ask other themes for drafts", () => {
+    const daily = THEMES.find((t) => t.category === "daily")!;
+    expect(buildPrompt({ themeId: daily.id, cards: sampleCards, mode: "summary" }, TAROT_CARDS, THREE_CARD_SPREAD)).not.toContain("### 보낼 메시지");
+  });
+});

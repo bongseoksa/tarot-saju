@@ -140,3 +140,15 @@ describe("repeat filter", () => {
     expect(r.actions).toEqual({ easy: null, more: "오늘 밤 9시에 한 줄 보내기" });
   });
 });
+
+describe("message drafts", () => {
+  it("parses three drafts and keeps them out of the interpretation", () => {
+    const raw = "### 종합 조언\n조언\n\n### 보낼 메시지\n가볍게: 요즘 잘 지내?\n보통: 지난번 얘기 계속 생각나더라, 이번 주에 커피 어때?\n솔직하게: 연락하고 싶었는데 용기가 안 났어\n\n### 한줄 요약\n요약";
+    const r = parseResponse(raw);
+    expect(r.drafts).toEqual({ light: "요즘 잘 지내?", normal: "지난번 얘기 계속 생각나더라, 이번 주에 커피 어때?", honest: "연락하고 싶었는데 용기가 안 났어" });
+    expect(r.interpretation).not.toContain("보낼 메시지");
+  });
+  it("returns null drafts when absent", () => {
+    expect(parseResponse("### 종합 조언\n조언\n\n### 한줄 요약\n요약").drafts).toBeNull();
+  });
+});

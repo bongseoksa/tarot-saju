@@ -12,6 +12,7 @@ interface HistoryState {
   setCheckin: (resultId: string, checkin: { status: 'done' | 'failed' | 'skipped'; note: string; updatedAt: string }) => void;
   getPendingCheckin: () => ReadingResult | undefined;
   setAction: (resultId: string, action: string) => void;
+  setSentTone: (resultId: string, tone: "light" | "normal" | "honest") => void;
   clear: () => void;
 }
 
@@ -36,6 +37,8 @@ export const useHistoryStore = create<HistoryState>()(
       },
       setAction: (resultId, action) =>
         set((state) => ({ results: state.results.map((r) => (r.id === resultId ? { ...r, action } : r)) })),
+      setSentTone: (resultId, tone) =>
+        set((state) => ({ results: state.results.map((r) => (r.id === resultId ? { ...r, sentTone: tone } : r)) })),
       getPendingCheckin: () => get().results.find((r) => !!r.action && !r.checkin),
       clear: () => set({ results: [] }),
     }),

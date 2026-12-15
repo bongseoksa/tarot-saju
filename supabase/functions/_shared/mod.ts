@@ -207,6 +207,15 @@ export const SUMMARY_FORMAT = `## 응답 형식
 - 두 행동은 미래 자리 카드의 키워드에서 나와야 합니다. 카드 이름은 행동 문장에 쓰지 마세요.
 - 타인을 몰래 살피는 행동(상대 SNS나 프로필 확인 등), 돈을 빌리거나 결제하게 하는 행동, 술이나 굶기처럼 건강을 해치는 행동은 제안하지 마세요.`;
 
+export const DRAFT_FORMAT = `
+
+### 보낼 메시지
+가볍게: (부담 없이 보낼 수 있는 한두 문장)
+보통: (안부와 함께 다음 만남이나 대화를 제안하는 한두 문장)
+솔직하게: (마음을 조금 더 드러내는 한두 문장)
+- 세 메시지는 카톡으로 바로 보낼 수 있는 반말이나 해요체 대화 문장으로, 각 60자 이내. 카드나 타로 이야기는 넣지 마세요.
+- 미래 자리 카드의 분위기가 셋 중 어느 쪽에 가까운지에 따라 그 메시지를 가장 자연스럽게 쓰세요.`;
+
 // Context from the user's last check-in, so the advice can pick up where they left off.
 const CHECKIN_LABELS = { done: "됐어요", failed: "안 됐어요", skipped: "안 해봤어요" } as const;
 
@@ -268,7 +277,7 @@ export function buildPrompt(
   const category = CATEGORY_LABELS[theme.category] ?? theme.category;
   const question = theme.description;
 
-  const format = request.mode === "summary" ? SUMMARY_FORMAT : THREE_CARD_FORMAT;
+  const format = request.mode === "summary" ? SUMMARY_FORMAT + (theme.category === "love" ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT;
   return `${SYSTEM_PROMPT}\n\n## 뽑힌 카드\n\n${cardBlocks}\n\n## 질문\n- 카테고리: ${category}\n- 질문: ${question}\n\n${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${format}`;
 }
 
@@ -277,11 +286,18 @@ export interface ActionOptions {
   more: string | null;
 }
 
+export interface MessageDrafts {
+  light: string | null;
+  normal: string | null;
+  honest: string | null;
+}
+
 export interface ParsedResponse {
   interpretation: string;
   summary: string;
   action: string | null;
   actions: ActionOptions | null;
+  drafts: MessageDrafts | null;
 }
 
 // Actions we never show: watching others, money, health risks.
@@ -291,6 +307,7 @@ const isSafeAction = (text: string) => !UNSAFE_ACTION_WORDS.some((word) => text.
 
 // Body of the "### 지금 할 행동" section, up to the next heading.
 const ACTION_SECTION = /###\s*지금 할 행동\s*\n([\s\S]*?)(?=\n###|$)/;
+const DRAFT_SECTION = /###\s*보낼 메시지\s*\n([\s\S]*?)(?=\n###|$)/;
 
 const normalize = (text: string) => text.replace(/[\s.]/g, "");
 
@@ -324,12 +341,24 @@ export function parseResponse(raw: string, opts: ParseOptions = {}): ParsedRespo
     action = rows[0];
   }
 
+  const draftMatch = raw.match(DRAFT_SECTION);
+  const draftRows = draftMatch ? draftMatch[1].split("\n").map((r) => r.trim()).filter(Boolean) : [];
+  const draftLine = (label: string) => {
+    const row = draftRows.find((r) => r.startsWith(label));
+    const text = row ? row.slice(label.length).trim() : "";
+    return text || null;
+  };
+  const drafts = draftMatch
+    ? { light: draftLine("가볍게:"), normal: draftLine("보통:"), honest: draftLine("솔직하게:") }
+    : null;
+
   const interpretation = raw
     .replace(/###\s*한줄 요약\s*\n.+/, "")
     .replace(ACTION_SECTION, "")
+    .replace(DRAFT_SECTION, "")
     .trim();
 
-  return { interpretation, summary, action, actions };
+  return { interpretation, summary, action, actions, drafts };
 }
 
 export interface GuardResult {

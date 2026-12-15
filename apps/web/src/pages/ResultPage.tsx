@@ -4,6 +4,7 @@ import { useReadingStore } from "@/stores/useReadingStore";
 import { CheckinCard } from "@/components/CheckinCard";
 import { ActionChoice } from "@/components/ActionChoice";
 import { QuoteLine } from "@/components/QuoteLine";
+import { MessageDrafts } from "@/components/MessageDrafts";
 import { useHistoryStore } from "@/stores/useHistoryStore";
 import { getCardById, getCardImageUrl } from "@/utils/cardUtils";
 import { saveSharedReading } from "@/lib/shareService";
@@ -164,11 +165,12 @@ export default function ResultPage() {
       action: stream.action ?? undefined,
       ...(concern ? { concern } : {}),
       ...(previous ? { previous } : {}),
+      ...(stream.drafts ? { drafts: stream.drafts } : {}),
       createdAt: new Date().toISOString(),
     });
     // The follow-up has been asked; do not carry the snapshot into the next reading.
     useReadingStore.getState().setPrevious(null);
-  }, [isLive, stream.status, stream.action, themeId, resultId, cards, interpretation, summary, addResult]);
+  }, [isLive, stream.status, stream.action, stream.drafts, themeId, resultId, cards, interpretation, summary, addResult]);
 
   // Record result_view once, when the result first becomes visible.
   useEffect(() => {
@@ -262,6 +264,12 @@ export default function ResultPage() {
           </section>
         )
       )}
+      {(() => {
+        const drafts = isLive ? stream.drafts : storedResult?.drafts;
+        return drafts && resultId ? (
+          <MessageDrafts drafts={drafts} onSent={(tone) => useHistoryStore.getState().setSentTone(resultId, tone)} />
+        ) : null;
+      })()}
       {action && !isLive && resultId && (
         <CheckinCard
           initial={storedResult?.checkin}

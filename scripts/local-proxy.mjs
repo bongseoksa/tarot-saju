@@ -134,6 +134,15 @@ const SUMMARY_FORMAT = `## 응답 형식
 - 두 행동은 미래 자리 카드의 키워드에서 나와야 합니다. 카드 이름은 행동 문장에 쓰지 마세요.
 - 타인을 몰래 살피는 행동(상대 SNS나 프로필 확인 등), 돈을 빌리거나 결제하게 하는 행동, 술이나 굶기처럼 건강을 해치는 행동은 제안하지 마세요.`;
 
+const DRAFT_FORMAT = `
+
+### 보낼 메시지
+가볍게: (부담 없이 보낼 수 있는 한두 문장)
+보통: (안부와 함께 다음 만남이나 대화를 제안하는 한두 문장)
+솔직하게: (마음을 조금 더 드러내는 한두 문장)
+- 세 메시지는 카톡으로 바로 보낼 수 있는 반말이나 해요체 대화 문장으로, 각 60자 이내. 카드나 타로 이야기는 넣지 마세요.
+- 미래 자리 카드의 분위기가 셋 중 어느 쪽에 가까운지에 따라 그 메시지를 가장 자연스럽게 쓰세요.`;
+
 const CATEGORY_LABELS = { daily: "일상", love: "연애", career: "직장", wealth: "재물", study: "학업", general: "일반" };
 
 // Context from the user's last check-in (same text as packages/shared buildPreviousSection).
@@ -179,12 +188,13 @@ function localBuildPrompt(request) {
     return `### ${position.label}\n- 카드: ${card.nameKo} (${card.name})\n- 방향: ${direction}\n- 키워드: ${meaning}\n- 설명: ${card.description}${contextHint ? `\n- 맥락 힌트: ${contextHint}` : ""}`;
   }).filter(Boolean).join("\n\n");
   const category = CATEGORY_LABELS[theme.category] ?? theme.category;
-  return `${SYSTEM_PROMPT}\n\n## 뽑힌 카드\n\n${cardBlocks}\n\n## 질문\n- 카테고리: ${category}\n- 질문: ${theme.description}\n\n${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${request.mode === "summary" ? SUMMARY_FORMAT : THREE_CARD_FORMAT}`;
+  return `${SYSTEM_PROMPT}\n\n## 뽑힌 카드\n\n${cardBlocks}\n\n## 질문\n- 카테고리: ${category}\n- 질문: ${theme.description}\n\n${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${request.mode === "summary" ? SUMMARY_FORMAT + (theme.category === "love" ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
 }
 
 const UNSAFE_ACTION_WORDS = ["SNS", "프로필", "몰래", "염탐", "감시", "빌리", "결제", "대출", "술", "굶"];
 const isSafeAction = (text) => !UNSAFE_ACTION_WORDS.some((word) => text.includes(word));
 const ACTION_SECTION = /###\s*지금 할 행동\s*\n([\s\S]*?)(?=\n###|$)/;
+const DRAFT_SECTION = /###\s*보낼 메시지\s*\n([\s\S]*?)(?=\n###|$)/;
 const normalize = (text) => text.replace(/[\s.]/g, "");
 function lineAfter(rows, label, previousAction) {
   const row = rows.find((r) => r.startsWith(label));
@@ -208,8 +218,16 @@ function parseResponse(raw, opts = {}) {
   } else if (rows[0] && isSafeAction(rows[0])) {
     action = rows[0];
   }
-  const interpretation = raw.replace(/###\s*한줄 요약\s*\n.+/, "").replace(ACTION_SECTION, "").trim();
-  return { interpretation, summary, action, actions };
+  const draftMatch = raw.match(DRAFT_SECTION);
+  const draftRows = draftMatch ? draftMatch[1].split("\n").map((r) => r.trim()).filter(Boolean) : [];
+  const draftLine = (label) => {
+    const row = draftRows.find((r) => r.startsWith(label));
+    const text = row ? row.slice(label.length).trim() : "";
+    return text || null;
+  };
+  const drafts = draftMatch ? { light: draftLine("가볍게:"), normal: draftLine("보통:"), honest: draftLine("솔직하게:") } : null;
+  const interpretation = raw.replace(/###\s*한줄 요약\s*\n.+/, "").replace(ACTION_SECTION, "").replace(DRAFT_SECTION, "").trim();
+  return { interpretation, summary, action, actions, drafts };
 }
 
 const OLLAMA_URL = process.env.OLLAMA_URL ?? "http://localhost:11434";

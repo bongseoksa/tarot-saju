@@ -18,6 +18,8 @@ export interface SummaryState {
   action: string | null;
   // Two sizes to choose from, when the model wrote both.
   actions?: { easy: string | null; more: string | null } | null;
+  // Ready-to-send messages (love themes).
+  drafts?: { light: string | null; normal: string | null; honest: string | null } | null;
 }
 
 export interface UseSummaryStreamParams {
@@ -113,6 +115,7 @@ export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
               summary?: string;
               action?: string;
               actions?: { easy: string | null; more: string | null } | null;
+              drafts?: { light: string | null; normal: string | null; honest: string | null } | null;
             };
             const advice = extractAdvice(parsed.interpretation ?? "");
             if (!advice) throw new Error("Empty advice");
@@ -123,6 +126,7 @@ export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
               source: "llm", 
               action: parsed.action ?? null,
               ...(parsed.actions ? { actions: parsed.actions } : {}),
+              ...(parsed.drafts ? { drafts: parsed.drafts } : {}),
             });
           } catch {
             fallBack();

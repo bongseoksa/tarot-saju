@@ -86,6 +86,9 @@ export interface ReadingResult {
   concern?: string;
   // Check-in this reading followed up on, shown as "지난번: ... → ..."
   previous?: PreviousCheckin;
+  drafts?: { light: string | null; normal: string | null; honest: string | null };
+  // Which draft the user said they sent.
+  sentTone?: "light" | "normal" | "honest";
 }
 
 export interface PendingSession {
