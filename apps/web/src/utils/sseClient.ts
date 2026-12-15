@@ -13,14 +13,18 @@ export async function requestInterpretation(
   request: InterpretRequest,
   callbacks: SSECallbacks,
   apiUrl: string,
+  signal?: AbortSignal,
 ): Promise<void> {
   try {
-    await fetchSSE(apiUrl, request, callbacks, INITIAL_TIMEOUT);
+    await fetchSSE(apiUrl, request, callbacks, INITIAL_TIMEOUT, signal);
   } catch (err) {
+    // The caller gave up on this request (unmount or new reading): stop quietly, no retry.
+    if (signal?.aborted) return;
     if (err instanceof DOMException && err.name === "AbortError") {
       try {
-        await fetchSSE(apiUrl, request, callbacks, RETRY_TIMEOUT);
+        await fetchSSE(apiUrl, request, callbacks, RETRY_TIMEOUT, signal);
       } catch (retryErr) {
+        if (signal?.aborted) return;
         callbacks.onError(
           retryErr instanceof Error ? retryErr : new Error("Retry failed"),
         );
@@ -36,9 +40,12 @@ async function fetchSSE(
   body: InterpretRequest,
   callbacks: SSECallbacks,
   timeoutMs: number,
+  signal?: AbortSignal,
 ): Promise<void> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  if (signal?.aborted) controller.abort();
+  signal?.addEventListener("abort", () => controller.abort(), { once: true });
 
   try {
     const res = await fetch(url, {

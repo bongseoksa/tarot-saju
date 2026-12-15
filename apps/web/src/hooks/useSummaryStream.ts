@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { DrawnCard } from "@tarot-saju/shared";
+import type { DrawnCard, PreviousCheckin } from "@tarot-saju/shared";
 import { requestInterpretation } from "@/utils/sseClient";
 import { track } from "@/lib/analytics";
 
@@ -15,6 +15,11 @@ export interface SummaryState {
   advice: string;
   summary: string;
   source: "llm" | "fallback" | null;
+  action: string | null;
+  // Two sizes to choose from, when the model wrote both.
+  actions?: { easy: string | null; more: string | null } | null;
+  // Ready-to-send messages (love themes).
+  drafts?: { light: string | null; normal: string | null; honest: string | null } | null;
 }
 
 export interface UseSummaryStreamParams {
@@ -24,10 +29,17 @@ export interface UseSummaryStreamParams {
   fallback: { advice: string; summary: string };
   timeoutMs?: number;
   apiUrl?: string;
+  // Last check-in snapshot; read once per request so it never triggers a re-request.
+  previous?: PreviousCheckin;
+  concern?: string;
+  lastMessage?: string;
+  // Loop 11: day master and today's ten god only (never the birth date).
+  saju?: { dayMaster: string; todayTenGod: string };
+  context?: { situation?: string; want?: string; detail?: string };
 }
 
 const DEFAULT_TIMEOUT_MS = 15_000;
-const IDLE: SummaryState = { status: "idle", advice: "", summary: "", source: null };
+const IDLE: SummaryState = { status: "idle", advice: "", summary: "", source: null, action: null };
 
 // Keep only the text under "### 종합 조언", stopping at the next heading.
 export function extractAdvice(text: string): string {
@@ -38,7 +50,7 @@ export function extractAdvice(text: string): string {
 }
 
 export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
-  const { themeId, cards, enabled, timeoutMs = DEFAULT_TIMEOUT_MS, apiUrl } = params;
+  const { themeId, cards, enabled, timeoutMs = DEFAULT_TIMEOUT_MS, apiUrl, previous, concern, lastMessage, saju, context } = params;
   const [state, setState] = useState<SummaryState>(IDLE);
 
   // Callers may pass new objects every render: keep the latest values in refs and
@@ -48,6 +60,16 @@ export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
   const cardsRef = useRef(cards);
   cardsRef.current = cards;
   const cardsKey = JSON.stringify(cards);
+  const previousRef = useRef(previous);
+  previousRef.current = previous;
+  const concernRef = useRef(concern);
+  concernRef.current = concern;
+  const lastMessageRef = useRef(lastMessage);
+  lastMessageRef.current = lastMessage;
+  const sajuRef = useRef(saju);
+  sajuRef.current = saju;
+  const contextRef = useRef(context);
+  contextRef.current = context;
 
   useEffect(() => {
     if (!enabled) {
@@ -58,7 +80,7 @@ export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
     let finished = false;
     let buffer = "";
     const startedAt = Date.now();
-    setState({ status: "connecting", advice: "", summary: "", source: null });
+    setState({ status: "connecting", advice: "", summary: "", source: null, action: null });
 
     const finish = (next: SummaryState) => {
       if (finished) return;
@@ -72,27 +94,53 @@ export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
     };
 
     const fallBack = () =>
-      finish({ status: "fallback", ...fallbackRef.current, source: "fallback" });
+      finish({ status: "fallback", ...fallbackRef.current, source: "fallback", action: null });
 
     // Fall back only if not even the first chunk arrives in time.
     const timer = setTimeout(fallBack, timeoutMs);
 
+    const requestParams = {
+      themeId,
+      cards: cardsRef.current,
+      mode: "summary" as const,
+      ...(previousRef.current ? { previous: previousRef.current } : {}),
+      ...(concernRef.current ? { concern: concernRef.current } : {}),
+      ...(lastMessageRef.current ? { lastMessage: lastMessageRef.current } : {}),
+      ...(sajuRef.current ? { saju: sajuRef.current } : {}),
+      ...(contextRef.current && (contextRef.current.situation || contextRef.current.want) ? { context: contextRef.current } : {}),
+    };
+
+    const abort = new AbortController();
     requestInterpretation(
-      { themeId, cards: cardsRef.current, mode: "summary" },
+      requestParams,
       {
         onChunk: (text) => {
           if (finished) return;
           clearTimeout(timer);
           buffer += text;
-          setState({ status: "streaming", advice: extractAdvice(buffer), summary: "", source: null });
+          setState({ status: "streaming", advice: extractAdvice(buffer), summary: "", source: null, action: null });
         },
         onComplete: (data) => {
           if (finished) return;
           try {
-            const parsed = JSON.parse(data) as { interpretation?: string; summary?: string };
+            const parsed = JSON.parse(data) as {
+              interpretation?: string;
+              summary?: string;
+              action?: string;
+              actions?: { easy: string | null; more: string | null } | null;
+              drafts?: { light: string | null; normal: string | null; honest: string | null } | null;
+            };
             const advice = extractAdvice(parsed.interpretation ?? "");
             if (!advice) throw new Error("Empty advice");
-            finish({ status: "completed", advice, summary: parsed.summary ?? "", source: "llm" });
+            finish({ 
+              status: "completed", 
+              advice, 
+              summary: parsed.summary ?? "", 
+              source: "llm", 
+              action: parsed.action ?? null,
+              ...(parsed.actions ? { actions: parsed.actions } : {}),
+              ...(parsed.drafts ? { drafts: parsed.drafts } : {}),
+            });
           } catch {
             fallBack();
           }
@@ -100,12 +148,14 @@ export function useSummaryStream(params: UseSummaryStreamParams): SummaryState {
         onError: () => fallBack(),
       },
       apiUrl ?? `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/interpret`,
+      abort.signal,
     );
 
     return () => {
       // Ignore any callback that arrives after unmount or a new reading.
       finished = true;
       clearTimeout(timer);
+      abort.abort();
     };
   }, [enabled, themeId, cardsKey, timeoutMs, apiUrl]);
 

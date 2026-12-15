@@ -180,3 +180,96 @@ describe("clientIp", () => {
     expect(clientIp(new Headers())).toBe("unknown");
   });
 });
+
+describe("previous check-in field", () => {
+  const base = { themeId: known.themeIds[0], cards: goodCards, mode: "summary" };
+  it("accepts a valid previous snapshot and passes it through", () => {
+    const previous = { action: "친구에게 연락하기", status: "done", note: "연락했어요" };
+    const r = validateReadingRequest({ ...base, previous }, known);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.value.previous).toEqual(previous);
+  });
+  it("rejects an unknown status or an over-long text", () => {
+    expect(validateReadingRequest({ ...base, previous: { action: "a", status: "maybe", note: "" } }, known).ok).toBe(false);
+    expect(validateReadingRequest({ ...base, previous: { action: "가".repeat(81), status: "done", note: "" } }, known).ok).toBe(false);
+  });
+});
+
+describe("concern field", () => {
+  const base = { themeId: known.themeIds[0], cards: goodCards, mode: "summary" };
+  it("accepts a trimmed concern up to 60 chars", () => {
+    const r = validateReadingRequest({ ...base, concern: "  야근이 많아 지침  " }, known);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.value.concern).toBe("야근이 많아 지침");
+  });
+  it("drops an empty concern and rejects one over 60 chars", () => {
+    const r = validateReadingRequest({ ...base, concern: "   " }, known);
+    expect(r.ok && r.value.concern).toBeFalsy();
+    expect(validateReadingRequest({ ...base, concern: "가".repeat(61) }, known).ok).toBe(false);
+  });
+});
+
+describe("previous reason", () => {
+  const base = { themeId: known.themeIds[0], cards: goodCards, mode: "summary" };
+  it("passes a known reason and rejects an unknown one", () => {
+    const ok = validateReadingRequest({ ...base, previous: { action: "a", status: "failed", note: "", reason: "fear" } }, known);
+    expect(ok.ok && ok.value.previous?.reason).toBe("fear");
+    expect(validateReadingRequest({ ...base, previous: { action: "a", status: "failed", note: "", reason: "lazy" } }, known).ok).toBe(false);
+  });
+});
+
+describe("loop-8 request fields", () => {
+  const base = { themeId: "love-heart", cards: goodCards };
+  it("accepts drafts mode, a known tone and a short last message", () => {
+    const r = validateReadingRequest({ ...base, mode: "drafts", tone: "emoji", lastMessage: " 요즘 바빠 " }, known);
+    expect(r.ok && r.value.mode).toBe("drafts");
+    expect(r.ok && r.value.tone).toBe("emoji");
+    expect(r.ok && r.value.lastMessage).toBe("요즘 바빠");
+  });
+  it("rejects an unknown tone and a long last message", () => {
+    expect(validateReadingRequest({ ...base, mode: "drafts", tone: "rude" }, known).ok).toBe(false);
+    expect(validateReadingRequest({ ...base, mode: "summary", lastMessage: "가".repeat(61) }, known).ok).toBe(false);
+  });
+});
+
+describe("validateReadingRequest saju (loop 11)", () => {
+  const known = { themeIds: ["career-change"], cardIds: [0, 1, 2] };
+  const base = { themeId: "career-change", cards: [0, 1, 2].map((cardId, positionIndex) => ({ cardId, positionIndex, isReversed: false })), mode: "summary" };
+  it("accepts a valid day master and ten god", () => {
+    const r = validateReadingRequest({ ...base, saju: { dayMaster: "갑", todayTenGod: "정인" } }, known);
+    expect(r.ok && r.value.saju).toEqual({ dayMaster: "갑", todayTenGod: "정인" });
+  });
+  it("rejects anything else, so no birth date can be sent", () => {
+    expect(validateReadingRequest({ ...base, saju: { dayMaster: "1995-03-14", todayTenGod: "정인" } }, known).ok).toBe(false);
+    expect(validateReadingRequest({ ...base, saju: { dayMaster: "갑", todayTenGod: "x" } }, known).ok).toBe(false);
+  });
+});
+
+describe("validateReadingRequest context chips (loop 15)", () => {
+  const known = { themeIds: ["career-change"], cardIds: [0, 1, 2] };
+  const base = { themeId: "career-change", cards: [0, 1, 2].map((cardId, positionIndex) => ({ cardId, positionIndex, isReversed: false })), mode: "summary" };
+  it("accepts only the fixed chip texts of the theme's category", () => {
+    const ok = validateReadingRequest({ ...base, context: { situation: "제안을 받았어요", want: "옮길지 정하기" } }, known);
+    expect(ok.ok && ok.value.context).toEqual({ situation: "제안을 받았어요", want: "옮길지 정하기" });
+    expect(validateReadingRequest({ ...base, context: { situation: "자유 문장 아무거나", want: "옮길지 정하기" } }, known).ok).toBe(false);
+  });
+  it("allows picking only one of the two", () => {
+    const r = validateReadingRequest({ ...base, context: { want: "옮길지 정하기" } }, known);
+    expect(r.ok && r.value.context).toEqual({ want: "옮길지 정하기" });
+  });
+});
+
+describe("validateReadingRequest chip detail (loop 16)", () => {
+  const known = { themeIds: ["career-change"], cardIds: [0, 1, 2] };
+  const base = { themeId: "career-change", cards: [0, 1, 2].map((cardId, positionIndex) => ({ cardId, positionIndex, isReversed: false })), mode: "summary" };
+  it("accepts a short detail with a situation chip", () => {
+    const r = validateReadingRequest({ ...base, context: { situation: "제안을 받았어요", detail: " 연봉 15%, 스타트업 " } }, known);
+    expect(r.ok && r.value.context).toEqual({ situation: "제안을 받았어요", detail: "연봉 15%, 스타트업" });
+  });
+  it("rejects a detail without a situation, too long, or with contact info", () => {
+    expect(validateReadingRequest({ ...base, context: { detail: "연봉 15%" } }, known).ok).toBe(false);
+    expect(validateReadingRequest({ ...base, context: { situation: "제안을 받았어요", detail: "가".repeat(41) } }, known).ok).toBe(false);
+    expect(validateReadingRequest({ ...base, context: { situation: "제안을 받았어요", detail: "010-1234-5678" } }, known).ok).toBe(false);
+  });
+});
+

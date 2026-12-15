@@ -7,6 +7,10 @@ export type {
   DrawnCard,
   ReadingResult,
   PendingSession,
+  PreviousCheckin,
+  BlockReason,
+  DraftTone,
+  SajuContext,
 } from "@shared/types";
 
 export { THEMES } from "@shared/data/themes";
@@ -30,3 +34,8 @@ export {
   validateResponse,
 } from "@shared/prompts";
 export type { ParsedResponse, GuardResult } from "@shared/prompts";
+
+export { computeVerdict, verdictApplies, VERDICT_LABELS } from "@shared/verdict";
+export type { Verdict, VerdictResult } from "@shared/verdict";
+export { CONTEXT_CHIPS, contextChipsFor, CHIP_DETAIL, hasContactInfo } from "@shared/data/contextChips";
+export type { ContextChipSet } from "@shared/data/contextChips";

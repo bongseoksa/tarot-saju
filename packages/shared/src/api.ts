@@ -1,10 +1,17 @@
-import type { DrawnCard } from "@shared/types";
+import type { DrawnCard, PreviousCheckin } from "@shared/types";
 
 /** POST /functions/v1/interpret request body */
 export interface InterpretRequest {
   themeId: string;
   cards: DrawnCard[];
-  mode?: "full" | "summary";
+  mode?: "full" | "summary" | "drafts";
+  tone?: "casual" | "polite" | "emoji";
+  lastMessage?: string;
+  saju?: { dayMaster: string; todayTenGod: string };
+  // Loop 15: fixed chip texts only.
+  context?: { situation?: string; want?: string; detail?: string };
+  previous?: PreviousCheckin;
+  concern?: string;
 }
 
 /** SSE event type */

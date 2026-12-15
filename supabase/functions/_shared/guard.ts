@@ -7,7 +7,7 @@
  * Keep to erasable TypeScript syntax (no enums, namespaces or parameter properties).
  */
 
-export type InterpretMode = "full" | "summary";
+export type InterpretMode = "full" | "summary" | "drafts";
 
 export interface ValidCard {
   cardId: number;
@@ -19,6 +19,13 @@ export interface ValidReadingRequest {
   themeId: string;
   cards: ValidCard[];
   mode: InterpretMode;
+  previous?: { action: string; status: "done" | "failed" | "skipped"; note: string; reason?: "fear" | "time" | "effort" | "unsure" };
+  concern?: string;
+  tone?: "casual" | "polite" | "emoji";
+  lastMessage?: string;
+  saju?: { dayMaster: string; todayTenGod: string };
+  // Loop 15: fixed chip texts only.
+  context?: { situation?: string; want?: string; detail?: string };
 }
 
 export type ValidationResult =
@@ -31,11 +38,17 @@ export interface KnownIds {
 }
 
 const CARD_COUNT = 3;
-const MODES: readonly InterpretMode[] = ["full", "summary"];
+const MODES: readonly InterpretMode[] = ["full", "summary", "drafts"];
+const TONES = ["casual", "polite", "emoji"] as const;
+
+import { contextChipsFor, hasContactInfo } from "./contextChips.ts";
+
+const STEMS = ["갑", "을", "병", "정", "무", "기", "경", "신", "임", "계"];
+const TEN_GODS = ["비견", "겁재", "식신", "상관", "편재", "정재", "편관", "정관", "편인", "정인"];
 
 export function validateReadingRequest(body: unknown, known: KnownIds): ValidationResult {
   if (typeof body !== "object" || body === null) return { ok: false, error: "body must be an object" };
-  const { themeId, cards, mode } = body as Record<string, unknown>;
+  const { themeId, cards, mode, previous, concern, tone, lastMessage, saju, context } = body as Record<string, unknown>;
 
   if (typeof themeId !== "string" || !known.themeIds.includes(themeId)) {
     return { ok: false, error: "unknown themeId" };
@@ -68,7 +81,88 @@ export function validateReadingRequest(body: unknown, known: KnownIds): Validati
     return { ok: false, error: "positions must be unique" };
   }
 
-  return { ok: true, value: { themeId, cards: clean, mode: (mode as InterpretMode | undefined) ?? "full" } };
+  let prev: ValidReadingRequest["previous"];
+  if (previous !== undefined) {
+    const p = previous as Record<string, unknown> | null;
+    const okText = (v: unknown, min: number) => typeof v === "string" && v.length >= min && v.length <= 80;
+    if (typeof p !== "object" || p === null || !okText(p.action, 1) || !okText(p.note, 0) ||
+        !["done", "failed", "skipped"].includes(p.status as string) ||
+        (p.reason !== undefined && !["fear", "time", "effort", "unsure"].includes(p.reason as string))) {
+      return { ok: false, error: "invalid previous" };
+    }
+    prev = {
+      action: p.action as string,
+      status: p.status as "done" | "failed" | "skipped",
+      note: p.note as string,
+      ...(p.reason ? { reason: p.reason as "fear" | "time" | "effort" | "unsure" } : {}),
+    };
+  }
+
+  let cleanConcern: string | undefined;
+  if (concern !== undefined) {
+    if (typeof concern !== "string") return { ok: false, error: "invalid concern" };
+    const trimmed = concern.trim();
+    if (trimmed.length > 60) return { ok: false, error: "invalid concern" };
+    cleanConcern = trimmed === "" ? undefined : trimmed;
+  }
+  // Message drafts: tone and the other person's last message
+  if (tone !== undefined && !TONES.includes(tone as (typeof TONES)[number])) {
+    return { ok: false, error: "invalid tone" };
+  }
+  let cleanLast: string | undefined;
+  if (lastMessage !== undefined) {
+    if (typeof lastMessage !== "string") return { ok: false, error: "invalid lastMessage" };
+    const trimmed = lastMessage.trim();
+    if (trimmed.length > 60) return { ok: false, error: "invalid lastMessage" };
+    cleanLast = trimmed === "" ? undefined : trimmed;
+  }
+  // Loop 11: only a day stem and a ten god name are accepted, so no birth date can reach the server.
+  let cleanSaju: { dayMaster: string; todayTenGod: string } | undefined;
+  if (saju !== undefined) {
+    const s = saju as Record<string, unknown>;
+    if (typeof saju !== "object" || saju === null || !STEMS.includes(s.dayMaster as string) || !TEN_GODS.includes(s.todayTenGod as string)) {
+      return { ok: false, error: "invalid saju" };
+    }
+    cleanSaju = { dayMaster: s.dayMaster as string, todayTenGod: s.todayTenGod as string };
+  }
+  // Loop 15: only the fixed chip texts of this theme's category are accepted.
+  let cleanContext: { situation?: string; want?: string; detail?: string } | undefined;
+  if (context !== undefined) {
+    const chips = contextChipsFor(themeId);
+    const c = context as Record<string, unknown>;
+    if (!chips || typeof context !== "object" || context === null) return { ok: false, error: "invalid context" };
+    if (c.situation !== undefined && !chips.situation.includes(c.situation as string)) return { ok: false, error: "invalid context" };
+    if (c.want !== undefined && !chips.want.includes(c.want as string)) return { ok: false, error: "invalid context" };
+    // Loop 16: an optional personal fact, only together with a situation chip, never contact info.
+    let detail: string | undefined;
+    if (c.detail !== undefined) {
+      if (typeof c.detail !== "string" || c.situation === undefined) return { ok: false, error: "invalid context" };
+      const t = c.detail.trim();
+      if (t.length > 40 || hasContactInfo(t)) return { ok: false, error: "invalid context" };
+      detail = t === "" ? undefined : t;
+    }
+    cleanContext = {
+      ...(c.situation !== undefined ? { situation: c.situation as string } : {}),
+      ...(c.want !== undefined ? { want: c.want as string } : {}),
+      ...(detail ? { detail } : {}),
+    };
+    if (!cleanContext.situation && !cleanContext.want) cleanContext = undefined;
+  }
+
+  return {
+    ok: true,
+    value: {
+      themeId,
+      cards: clean,
+      mode: (mode as InterpretMode | undefined) ?? "full",
+      ...(prev ? { previous: prev } : {}),
+      ...(cleanConcern ? { concern: cleanConcern } : {}),
+      ...(tone ? { tone: tone as (typeof TONES)[number] } : {}),
+      ...(cleanLast ? { lastMessage: cleanLast } : {}),
+      ...(cleanSaju ? { saju: cleanSaju } : {}),
+      ...(cleanContext ? { context: cleanContext } : {}),
+    },
+  };
 }
 
 // ─── Origin allowlist ───────────────────────────────────────────────
@@ -142,7 +236,7 @@ export async function fetchWithTimeout(
 
 // Korean text runs about 1 token per 1-2 characters. Summary asks for 250-350 chars,
 // full for 300-1200 chars; the caps leave headroom for headings without allowing runaways.
-const MAX_OUTPUT_TOKENS: Record<InterpretMode, number> = { summary: 600, full: 1600 };
+const MAX_OUTPUT_TOKENS: Record<InterpretMode, number> = { summary: 600, full: 1600, drafts: 300 };
 
 export function maxOutputTokens(mode: InterpretMode): number {
   return MAX_OUTPUT_TOKENS[mode];

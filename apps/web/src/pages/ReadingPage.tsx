@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { HAS_AD_CONTENT } from "@/lib/adPolicy";
 import { useParams, useNavigate } from "react-router";
-import { THEMES, TAROT_CARDS } from "@tarot-saju/shared";
+import { THEMES, TAROT_CARDS, contextChipsFor } from "@tarot-saju/shared";
+import { ContextChips } from "@/components/ContextChips";
 import { useReadingStore } from "@/stores/useReadingStore";
 import { getCardBackUrl, getCardImageUrl, getRandomReversed, shuffled } from "@/utils/cardUtils";
 import mascotIdle from "@/assets/mascot/mascot-idle.png";
@@ -11,7 +12,7 @@ import { nextReadingIndex, shouldShowInterstitial } from "@/lib/adPolicy";
 export default function ReadingPage() {
   const { themeId } = useParams<{ themeId: string }>();
   const navigate = useNavigate();
-  const { cards, setTheme, addCard, reset } = useReadingStore();
+  const { cards, setTheme, addCard, clearDraw, concern, setConcern, lastMessage, setLastMessage, context, setContext } = useReadingStore();
 
   const theme = THEMES.find((t) => t.id === themeId);
   // Shuffle once per visit so a spot on the grid does not map to a fixed card.
@@ -19,8 +20,8 @@ export default function ReadingPage() {
 
   useEffect(() => {
     if (themeId) setTheme(themeId);
-    return () => reset();
-  }, [themeId, setTheme, reset]);
+    return () => clearDraw();
+  }, [themeId, setTheme, clearDraw]);
 
   if (!theme) {
     navigate("/", { replace: true });
@@ -72,6 +73,36 @@ export default function ReadingPage() {
       </section>
 
       {/* Card Slots */}
+      {/* Optional worry: shapes only the opening line and the suggested action */}
+      <section className="mt-4">
+        {/* Loop 15: one tap each for the situation and the wanted outcome */}
+        {themeId && contextChipsFor(themeId) && (
+          <div className="mb-3">
+            <ContextChips chips={contextChipsFor(themeId)!} value={context} onChange={setContext} />
+          </div>
+        )}
+        <input
+          value={concern}
+          onChange={(e) => setConcern(e.target.value)}
+          maxLength={60}
+          placeholder="요즘 걸리는 게 있나요? (선택)"
+          className="w-full rounded-xl border border-outline-variant bg-transparent px-3 py-2.5 text-sm"
+        />
+        {/* Love themes: the messages answer what the other person last said */}
+        {theme.category === "love" && (
+          <input
+            value={lastMessage}
+            onChange={(e) => setLastMessage(e.target.value)}
+            maxLength={60}
+            placeholder="상대가 마지막으로 보낸 말 (선택)"
+            className="mt-2 w-full rounded-xl border border-outline-variant bg-transparent px-3 py-2.5 text-sm"
+          />
+        )}
+        <p className="mt-1.5 text-xs text-on-surface-variant">
+          적은 내용은 해석을 만드는 데만 쓰이고 기록은 이 기기에만 남아요. 이름이나 연락처는 적지 마세요.
+        </p>
+      </section>
+
       <section className="mt-5 flex justify-center gap-4">
         {positionLabels.map((label, i) => {
           const card = cards[i];

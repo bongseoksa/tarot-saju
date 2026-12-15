@@ -85,4 +85,30 @@ describe("ResultPage", () => {
 
     expect(await screen.findByText(DISCLOSURE)).toBeInTheDocument();
   });
+
+  // Loop 10: decision themes show the card-decided verdict above the advice.
+  it("shows the card-decided verdict for decision themes, also in the static fallback", async () => {
+    useReadingStore.setState({
+      themeId: "career-change",
+      cards: [
+        { cardId: 17, positionIndex: 0, isReversed: true },
+        { cardId: 7, positionIndex: 1, isReversed: true },
+        { cardId: 13, positionIndex: 2, isReversed: false },
+      ],
+    });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("fail", { status: 500 }));
+
+    renderResult("result-verdict");
+
+    expect(await screen.findByTestId("verdict-badge")).toHaveAttribute("data-verdict", "stop");
+    expect(await screen.findByText(/^멈추세요\. /)).toBeInTheDocument();
+  });
+
+  it("shows no verdict for daily fortune", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("fail", { status: 500 }));
+    renderResult("result-no-verdict");
+    await screen.findByText(/의 흐름이에요/);
+    expect(screen.queryByTestId("verdict-badge")).not.toBeInTheDocument();
+  });
 });
+

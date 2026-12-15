@@ -32,6 +32,9 @@ importers:
       lz-string:
         specifier: ^1.5.0
         version: 1.5.0
+      manseryeok:
+        specifier: 2.0.0
+        version: 2.0.0
       react:
         specifier: ^19.1.0
         version: 19.2.5
@@ -2126,6 +2129,10 @@ packages:
 
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
+
+  manseryeok@2.0.0:
+    resolution: {integrity: sha512-h4YeuKP+vsAa01K72v/H+5MwxEZd1Sv7H2hC8YU7r05JjNaCDvVhGaIot0zxrktyZVU6SGN5Ed9d1coTWW8rpQ==}
+    engines: {node: '>=18'}
 
   merge-stream@2.0.0:
     resolution: {integrity: sha512-abv/qOcuPfk3URPfDzmZU1LKmuw8kT+0nIHvKrKgFrwifol/doWcdA4ZqsWQ8ENrFKkd67Mfpo/LovbIUsbt3w==}
@@ -4610,6 +4617,8 @@ snapshots:
   magic-string@0.30.21:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.5.5
+
+  manseryeok@2.0.0: {}
 
   merge-stream@2.0.0: {}
 

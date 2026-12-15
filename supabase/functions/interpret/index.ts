@@ -118,7 +118,7 @@ Deno.serve(async (req: Request) => {
         if (done) {
           upstream.clear();
           const guardResult = validateResponse(fullText, promptMode);
-          const parsed = parseResponse(fullText);
+          const parsed = parseResponse(fullText, { previousAction: checked.value.previous?.action });
           send(controller, { type: "done", data: JSON.stringify(parsed) });
 
           if (!guardResult.pass) {

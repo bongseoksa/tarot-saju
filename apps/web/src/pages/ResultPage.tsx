@@ -1,15 +1,23 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useParams, Link, useLocation, useNavigate } from "react-router";
 import { useReadingStore } from "@/stores/useReadingStore";
+import { CheckinCard } from "@/components/CheckinCard";
+import { ActionChoice } from "@/components/ActionChoice";
+import { QuoteLine } from "@/components/QuoteLine";
+import { MessageDrafts } from "@/components/MessageDrafts";
 import { useHistoryStore } from "@/stores/useHistoryStore";
 import { getCardById, getCardImageUrl } from "@/utils/cardUtils";
 import { saveSharedReading } from "@/lib/shareService";
-import { THEMES } from "@tarot-saju/shared";
+import { THEMES, computeVerdict, verdictApplies, VERDICT_LABELS } from "@tarot-saju/shared";
+import { VerdictBadge } from "@/components/VerdictBadge";
+import { useBirthStore } from "@/stores/useBirthStore";
+import { computeSaju, todayTenGod } from "@/lib/saju";
 import mascotIdle from "@/assets/mascot/mascot-idle.png";
 import { track } from "@/lib/analytics";
 import InterstitialSlot from "@/components/ads/InterstitialSlot";
 import BannerSlot from "@/components/ads/BannerSlot";
 import { useSummaryStream } from "@/hooks/useSummaryStream";
+import { useDraftTone } from "@/hooks/useDraftTone";
 import { DISCLOSURE } from "@/lib/disclosure";
 import { buildStaticOneLiner, buildStaticPosition, buildStaticSummary } from "@/lib/staticReading";
 
@@ -29,13 +37,15 @@ function parseSections(text: string) {
   return sections;
 }
 
+const CHECKIN_LABELS = { done: "됐어요", failed: "안 됐어요", skipped: "안 해봤어요" } as const;
+
 export default function ResultPage() {
   const { resultId } = useParams<{ resultId: string }>();
   // Snapshot the reading on mount: ReadingPage resets the store when it unmounts,
   // which happens right after it navigates here.
-  const [{ themeId, cards }] = useState(() => {
-    const { themeId: id, cards: drawn } = useReadingStore.getState();
-    return { themeId: id, cards: drawn };
+  const [{ themeId, cards, previous, concern, lastMessage, context }] = useState(() => {
+    const { themeId: id, cards: drawn, previous: prev, concern: worry, lastMessage: last, context: ctx } = useReadingStore.getState();
+    return { themeId: id, cards: drawn, previous: prev, concern: worry, lastMessage: last, context: ctx };
   });
   const addResult = useHistoryStore((s) => s.addResult);
   const storedResult = useHistoryStore((s) => s.getResult(resultId ?? ""));
@@ -81,11 +91,50 @@ export default function ResultPage() {
     [entries, positionLabels, theme],
   );
 
+  // Loop 10: the verdict is decided by the cards in code, so the same cards always give the same answer.
+  const verdictThemeId = storedResult?.request.themeId ?? themeId ?? "";
+  const verdictResult = useMemo(
+    () => (verdictApplies(verdictThemeId) && displayCards.length >= 3 ? computeVerdict(displayCards) : null),
+    [verdictThemeId, displayCards],
+  );
+  const verdictReasons = useMemo(
+    () =>
+      verdictResult?.drivers.flatMap((id) => {
+        const card = getCardById(id);
+        const drawn = displayCards.find((d) => d.cardId === id);
+        return card && drawn ? [`${card.nameKo}(${drawn.isReversed ? "역방향" : "정방향"})`] : [];
+      }) ?? [],
+    [verdictResult, displayCards],
+  );
+  const verdict = verdictResult?.verdict ?? null;
+  const staticAdvice = buildStaticSummary(entries);
+
+  // Loop 11: the birth date stays on the device; only the day master and today's ten god are sent.
+  const birth = useBirthStore((st) => st.birth);
+  const saju = useMemo(() => {
+    if (!birth) return undefined;
+    const { dayMaster } = computeSaju(birth);
+    return { dayMaster, todayTenGod: todayTenGod(dayMaster) };
+  }, [birth]);
+
   const stream = useSummaryStream({
     themeId: themeId ?? "",
     cards,
     enabled: isLive && !!theme && cards.length >= 3,
-    fallback: { advice: buildStaticSummary(entries), summary: buildStaticOneLiner(entries) },
+    fallback: { advice: verdict ? `${VERDICT_LABELS[verdict]}. ${staticAdvice}` : staticAdvice, summary: buildStaticOneLiner(entries) },
+    previous: previous ?? undefined,
+    concern: concern || undefined,
+    lastMessage: lastMessage || undefined,
+    saju,
+    context,
+  });
+  // Message drafts can be re-asked in another tone without regenerating the advice.
+  const draftTone = useDraftTone({
+    themeId,
+    cards,
+    initial: isLive ? stream.drafts : storedResult?.drafts,
+    concern: concern || undefined,
+    lastMessage: lastMessage || undefined,
   });
   const isStreaming = isLive && (stream.status === "connecting" || stream.status === "streaming");
 
@@ -95,6 +144,7 @@ export default function ResultPage() {
     ? stream.advice
     : (storedSections.find((sec) => sec.title === ADVICE_TITLE)?.content ?? "");
   const summary = isLive ? stream.summary : storedResult!.summary;
+  const action = isLive ? stream.action : (storedResult?.action ?? null);
   // Saved and shared text keeps the original four-section format.
   const interpretation = [...positionSections, { title: ADVICE_TITLE, content: advice }]
     .map((sec) => `### ${sec.title}\n${sec.content}`)
@@ -153,9 +203,15 @@ export default function ResultPage() {
       request: { themeId, cards },
       interpretation,
       summary,
+      action: stream.action ?? undefined,
+      ...(concern ? { concern } : {}),
+      ...(previous ? { previous } : {}),
+      ...(stream.drafts ? { drafts: stream.drafts } : {}),
       createdAt: new Date().toISOString(),
     });
-  }, [isLive, stream.status, themeId, resultId, cards, interpretation, summary, addResult]);
+    // The follow-up has been asked; do not carry the snapshot into the next reading.
+    useReadingStore.getState().setPrevious(null);
+  }, [isLive, stream.status, stream.action, stream.drafts, themeId, resultId, cards, interpretation, summary, addResult]);
 
   // Record result_view once, when the result first becomes visible.
   useEffect(() => {
@@ -227,6 +283,49 @@ export default function ResultPage() {
         </section>
       )}
 
+      {/* Suggested action, plus a check-in when the reading is reopened from history */}
+      {/* The user's own words, quoted by code rather than paraphrased by the model */}
+      {(isLive ? previous : storedResult?.previous) && <QuoteLine previous={(isLive ? previous : storedResult?.previous)!} />}
+      {isLive && stream.actions ? (
+        <ActionChoice
+          actions={stream.actions}
+          previous={previous ?? undefined}
+          onPick={(picked) => resultId && useHistoryStore.getState().setAction(resultId, picked)}
+        />
+      ) : (
+        action && (
+          <section className="mt-3 rounded-2xl bg-surface-container px-4 py-4">
+            {storedResult?.previous && (
+              <p className="mb-2 text-xs text-on-surface-variant">
+                지난번: {storedResult.previous.action} → {CHECKIN_LABELS[storedResult.previous.status]}
+              </p>
+            )}
+            <p className="text-xs font-semibold text-primary">지금 할 행동</p>
+            <p className="mt-1 text-sm font-semibold leading-relaxed text-on-surface">{action}</p>
+          </section>
+        )
+      )}
+      {draftTone.drafts && resultId && (
+        <MessageDrafts
+          drafts={draftTone.drafts}
+          onSent={(tone) => useHistoryStore.getState().setSentTone(resultId, tone)}
+          tone={draftTone.tone}
+          onTone={isLive ? draftTone.changeTone : undefined}
+          loading={draftTone.loading}
+        />
+      )}
+      {action && !isLive && resultId && (
+        <CheckinCard
+          initial={storedResult?.checkin}
+          action={action}
+          onSave={(checkin) => useHistoryStore.getState().setCheckin(resultId, checkin)}
+          onContinue={(snapshot) => {
+            useReadingStore.getState().setPrevious(snapshot);
+            navigate(`/reading/${storedResult!.request.themeId}`);
+          }}
+        />
+      )}
+
       {/* Accordion Sections */}
       <section className="mt-5 space-y-3">
         {positionSections.map(
@@ -257,6 +356,7 @@ export default function ResultPage() {
         )}
       </section>
 
+      {verdict && <VerdictBadge verdict={verdict} reasons={verdictReasons} />}
       {/* Overall advice: the only part generated by the LLM */}
       <section
         aria-labelledby="advice-title"

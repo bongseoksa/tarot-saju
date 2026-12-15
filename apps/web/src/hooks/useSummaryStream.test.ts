@@ -38,7 +38,7 @@ describe("useSummaryStream", () => {
 
   it("stays idle and sends nothing when disabled", () => {
     const { result } = render({ enabled: false });
-    expect(result.current).toEqual({ status: "idle", advice: "", summary: "", source: null });
+    expect(result.current).toEqual({ status: "idle", advice: "", summary: "", source: null, action: null });
     expect(mocked).not.toHaveBeenCalled();
   });
 
@@ -68,6 +68,7 @@ describe("useSummaryStream", () => {
       advice: "지금은 쉬어 가도 괜찮아요.",
       summary: "쉼표가 필요해요",
       source: "llm",
+      action: null,
     });
     expect(summaryEvents()).toHaveLength(1);
     expect(summaryEvents()[0]).toMatchObject({ source: "llm", latency_ms: expect.any(Number) });
@@ -76,7 +77,7 @@ describe("useSummaryStream", () => {
   it("falls back when no chunk arrives in time and ignores the late answer", () => {
     const { result } = render({ timeoutMs: 15000 });
     act(() => vi.advanceTimersByTime(15000));
-    expect(result.current).toEqual({ status: "fallback", advice: "정적 조언", summary: "정적 요약", source: "fallback" });
+    expect(result.current).toEqual({ status: "fallback", advice: "정적 조언", summary: "정적 요약", source: "fallback", action: null });
 
     act(() => callbacks.onChunk("### 종합 조언\n늦은 답"));
     act(() => callbacks.onComplete(JSON.stringify({ interpretation: "### 종합 조언\n늦은 답", summary: "늦음" })));
@@ -117,5 +118,30 @@ describe("useSummaryStream", () => {
     act(() => callbacks.onError(new Error("late")));
     act(() => vi.advanceTimersByTime(20000));
     expect(summaryEvents()).toHaveLength(0);
+  });
+});
+
+describe("previous check-in", () => {
+  it("sends the previous snapshot with the summary request", () => {
+    const previous = { action: "친구에게 연락하기", status: "failed" as const, note: "" };
+    render({ previous });
+    expect(mocked.mock.calls[mocked.mock.calls.length - 1][0]).toEqual({ themeId: "daily-today", cards, mode: "summary", previous });
+  });
+
+  it("sends only the day master and today's ten god (loop 11)", () => {
+    const saju = { dayMaster: "갑", todayTenGod: "정인" };
+    render({ saju });
+    expect(mocked.mock.calls[mocked.mock.calls.length - 1][0]).toEqual({ themeId: "daily-today", cards, mode: "summary", saju });
+  });
+});
+
+describe("abandoned request", () => {
+  it("aborts the in-flight request on unmount", () => {
+    const { unmount } = render();
+    const signal = mocked.mock.calls[mocked.mock.calls.length - 1][3] as AbortSignal | undefined;
+    expect(signal).toBeDefined();
+    expect(signal!.aborted).toBe(false);
+    unmount();
+    expect(signal!.aborted).toBe(true);
   });
 });

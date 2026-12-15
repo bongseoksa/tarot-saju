@@ -60,10 +60,27 @@ export interface DrawnCard {
   isReversed: boolean;
 }
 
+export type DraftTone = "casual" | "polite" | "emoji";
+
+export type BlockReason = "fear" | "time" | "effort" | "unsure";
+
+export interface PreviousCheckin {
+  action: string;
+  status: "done" | "failed" | "skipped";
+  note: string;
+  reason?: BlockReason;
+}
+
 export interface ReadingRequest {
   themeId: string;
   cards: DrawnCard[];
-  mode?: "full" | "summary";
+  mode?: "full" | "summary" | "drafts";
+  tone?: DraftTone;
+  lastMessage?: string;
+  previous?: PreviousCheckin;
+  concern?: string;
+  saju?: { dayMaster: string; todayTenGod: string };
+  context?: { situation?: string; want?: string; detail?: string };
 }
 
 export type SSEEventType = "chunk" | "done" | "error";
@@ -76,6 +93,8 @@ export interface SSEEvent {
 // ─── Data ────────────────────────────────────────────────────────────
 
 import cardsJson from "./tarot-cards.json" with { type: "json" };
+import { computeVerdict, verdictApplies, VERDICT_LABELS } from "./verdict.ts";
+export { computeVerdict, verdictApplies, VERDICT_LABELS } from "./verdict.ts";
 export const TAROT_CARDS: TarotCard[] = cardsJson as TarotCard[];
 
 export const THREE_CARD_SPREAD: Spread = {
@@ -177,10 +196,14 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 // D-v1 summary mode (docs/specs/08-business-model.md section 8)
 export const SUMMARY_FORMAT = `## 응답 형식
-아래 2개 섹션만 정확히 이 제목 그대로 사용하여 답변하세요. 제목을 변형하거나 생략하지 마세요.
+아래 3개 섹션만 정확히 이 제목 그대로 사용하여 답변하세요. 제목을 변형하거나 생략하지 마세요.
 
 ### 종합 조언
 (과거→현재→미래 흐름을 사용자 입장에서 하나로 잇는 조언. "지금~", "앞으로~"처럼 사용자에게 직접 말하세요. 250~350자)
+
+### 지금 할 행동
+쉬운 것: (5분 안에 끝나는 준비나 기록 단계. 동사로 끝나고 40자 이내)
+조금 더: (오늘 안에 할 수 있는 실제 실행. 시간, 장소, 대상 중 하나 이상, 40자 이내)
 
 ### 한줄 요약
 (사용자에게 건네는 한마디, 20자 이내. 예: "지금의 불안은 성장통이에요")
@@ -188,7 +211,66 @@ export const SUMMARY_FORMAT = `## 응답 형식
 주의사항:
 - "### 과거 해석", "### 현재 해석", "### 미래 해석" 섹션은 쓰지 마세요. 위치별 해석은 이미 화면에 있습니다.
 - "이 카드는", "이 카드가" 같은 카드 설명은 하지 마세요.
-- "..."(말줄임표)를 절대 사용하지 마세요.`;
+- "..."(말줄임표)를 절대 사용하지 마세요.
+- 두 행동은 미래 자리 카드의 키워드에서 나와야 합니다. 카드 이름은 행동 문장에 쓰지 마세요.
+- 타인을 몰래 살피는 행동(상대 SNS나 프로필 확인 등), 돈을 빌리거나 결제하게 하는 행동, 술이나 굶기처럼 건강을 해치는 행동은 제안하지 마세요.`;
+
+export const DRAFT_FORMAT = `
+
+### 보낼 메시지
+가볍게: (부담 없이 보낼 수 있는 한두 문장)
+보통: (안부와 함께 다음 만남이나 대화를 제안하는 한두 문장)
+솔직하게: (마음을 조금 더 드러내는 한두 문장)
+- 세 메시지는 카톡으로 바로 보낼 수 있는 대화 문장으로, 각 60자 이내. 카드나 타로 이야기는 넣지 마세요.
+- 세 메시지는 첫 단어가 모두 달라야 하고, 길이도 짧은 것, 중간, 긴 것으로 다르게 쓰세요. 셋 중 하나만 질문으로 끝내세요.
+- "갑자기 생각나서", "잘 지내" 같은 흔한 안부 문구로 시작하지 마세요.
+- 미래 자리 카드의 분위기가 셋 중 어느 쪽에 가까운지에 따라 그 메시지를 가장 자연스럽게 쓰세요.`;
+
+// Context from the user's last check-in, so the advice can pick up where they left off.
+const CHECKIN_LABELS = { done: "됐어요", failed: "안 됐어요", skipped: "안 해봤어요" } as const;
+
+// What to suggest next, by what blocked the last action.
+const REASON_RULES: Record<BlockReason, { label: string; rule: string }> = {
+  fear: { label: "두려움", rule: "결과를 기대 없이 할 수 있는 한 줄짜리 실행(예: 답장을 기대하지 않는 짧은 인사 보내기)" },
+  time: { label: "시간", rule: "1분 안에 끝나는 실행" },
+  effort: { label: "귀찮음", rule: "지금 이 화면을 닫자마자 할 수 있는 실행" },
+  unsure: { label: "모르겠음", rule: "두 가지 중 하나를 고르는 것으로 끝나는 실행" },
+};
+
+export function buildConcernSection(concern?: string): string {
+  if (!concern) return "";
+  return `## 요즘 걸리는 것
+- ${concern}
+종합 조언의 첫 문장에서 이 상황을 한 번 짚어 공감하고, "지금 할 행동"은 이 상황 안에서 오늘 할 수 있는 크기로 쓰세요(상황을 나타내는 단어를 행동 문장에 넣으세요). 카드 해석을 질문에 대한 답처럼 바꾸지는 마세요.
+
+`;
+}
+
+export function buildPreviousSection(previous?: PreviousCheckin): string {
+  if (!previous) return "";
+  return `## 지난번 이야기
+- 지난번 행동: ${previous.action}
+- 결과: ${CHECKIN_LABELS[previous.status]}
+- 후기: ${previous.note || "(없음)"}
+${previous.reason ? `- 막힌 이유: ${REASON_RULES[previous.reason].label}\n- 이번 \"조금 더\"는 ${REASON_RULES[previous.reason].rule}으로 쓰세요.\n` : ""}후기는 화면 맨 위에 그대로 인용되니 다시 옮겨 쓰지 마세요. 종합 조언은 사용자의 감정을 짐작하는 문장(예: "설렘과 긴장이 공존하는 마음이셨을 거예요")으로 시작하지 말고, 막힌 지점에 대해 카드가 말하는 것으로 시작하세요. 아무에게나 해당하는 칭찬이나 일반론(예: "소중한 선택들을 내려오셨습니다", "당신은 충분히 잘하고 있어요")은 쓰지 마세요. 결과가 안 됐어요나 안 해봤어요면 이번 행동은 시간이나 크기를 줄이고, 줄인 이유를 한 문장으로 말하세요. 결과가 안 됐어요면 "쉬운 것"은 결과를 내는 행동이 아니라 준비나 기록 단계로 바꾸세요(예: 보내기 → 보낼 문장 3개 적어 두기). "조금 더"는 준비가 아니라 반드시 실제 실행이어야 하고, 지난번 행동과 같은 문장은 쓰지 마세요.
+
+`;
+}
+
+const TONE_RULES: Record<DraftTone, string> = {
+  casual: "세 메시지 모두 친구에게 쓰는 반말로 쓰세요.",
+  polite: "세 메시지 모두 부드러운 존댓말(해요체)로 쓰세요.",
+  emoji: "세 메시지 모두 반말로, 문장마다 이모티콘이나 ㅎㅎ, ㅋㅋ 같은 표현을 넣어 쓰세요.",
+};
+
+/** Tone and the other person's last message, for message drafts. */
+export function buildDraftContext(tone?: DraftTone, lastMessage?: string): string {
+  const lines = [`## 메시지 조건\n- ${TONE_RULES[tone ?? "casual"]}`];
+  if (lastMessage) {
+    lines.push(`- 상대가 마지막으로 보낸 말: "${lastMessage}"\n- 세 메시지는 모두 이 말에 직접 답하는 문장이어야 합니다.`);
+  }
+  return `${lines.join("\n")}\n\n`;
+}
 
 export function buildPrompt(
   request: ReadingRequest,
@@ -220,20 +302,108 @@ export function buildPrompt(
   const category = CATEGORY_LABELS[theme.category] ?? theme.category;
   const question = theme.description;
 
-  const format = request.mode === "summary" ? SUMMARY_FORMAT : THREE_CARD_FORMAT;
-  return `${SYSTEM_PROMPT}\n\n## 뽑힌 카드\n\n${cardBlocks}\n\n## 질문\n- 카테고리: ${category}\n- 질문: ${question}\n\n${format}`;
+  const basePrompt = `${SYSTEM_PROMPT}\n\n## 뽑힌 카드\n\n${cardBlocks}\n\n## 질문\n- 카테고리: ${category}\n- 질문: ${question}\n\n`;
+  const isLove = theme.category === "love";
+  const draftContext = isLove ? buildDraftContext(request.tone, request.lastMessage) : "";
+  if (request.mode === "drafts") {
+    const future = cardBlocks.split("\n\n").pop() ?? "";
+    return `당신은 연애 고민이 있는 사용자를 대신해 카카오톡 메시지를 써 주는 도우미입니다. 해석이나 조언은 쓰지 말고 아래 형식만 출력하세요.\n\n## 참고할 카드(분위기만 반영)\n${future}\n\n${buildConcernSection(request.concern)}${draftContext}${DRAFT_FORMAT.trimStart()}`;
+  }
+  const verdictSection = request.mode === "summary" ? buildVerdictSection(request, cards) : "";
+  const prompt = `${basePrompt}${buildConcernSection(request.concern)}${buildPreviousSection(request.previous)}${verdictSection}${request.mode === "summary" ? buildSajuSection(request.saju) : ""}${request.mode === "summary" ? buildContextSection(request.context) : ""}${request.mode === "summary" ? draftContext + SUMMARY_FORMAT + (isLove ? DRAFT_FORMAT : "") : THREE_CARD_FORMAT}`;
+  return verdictSection ? toDecisionPrompt(prompt, request.concern) : prompt;
+}
+
+export interface ActionOptions {
+  easy: string | null;
+  more: string | null;
+}
+
+export interface MessageDrafts {
+  light: string | null;
+  normal: string | null;
+  honest: string | null;
 }
 
 export interface ParsedResponse {
   interpretation: string;
   summary: string;
+  action: string | null;
+  actions: ActionOptions | null;
+  drafts: MessageDrafts | null;
 }
 
-export function parseResponse(raw: string): ParsedResponse {
+// Actions we never show: watching others, money, health risks.
+export const UNSAFE_ACTION_WORDS = ["SNS", "프로필", "몰래", "염탐", "감시", "빌리", "결제", "대출", "술", "굶"];
+
+const isSafeAction = (text: string) => !UNSAFE_ACTION_WORDS.some((word) => text.includes(word));
+
+// Body of the "### 지금 할 행동" section, up to the next heading.
+const ACTION_SECTION = /###\s*지금 할 행동\s*\n([\s\S]*?)(?=\n###|$)/;
+const DRAFT_SECTION = /###\s*보낼 메시지\s*\n([\s\S]*?)(?=\n###|$)/;
+
+const normalize = (text: string) => text.replace(/[\s.]/g, "");
+
+function lineAfter(rows: string[], label: string, previousAction?: string): string | null {
+  const row = rows.find((r) => r.startsWith(label));
+  if (!row) return null;
+  const text = row.slice(label.length).trim();
+  if (!text || !isSafeAction(text)) return null;
+  // Never hand back the action that just failed.
+  if (previousAction && normalize(text) === normalize(previousAction)) return null;
+  return text;
+}
+
+export interface ParseOptions {
+  previousAction?: string;
+}
+
+export function parseResponse(raw: string, opts: ParseOptions = {}): ParsedResponse {
   const summaryMatch = raw.match(/###\s*한줄 요약\s*\n(.+)/);
   const summary = summaryMatch ? summaryMatch[1].trim() : "";
-  const interpretation = raw.replace(/###\s*한줄 요약\s*\n.+/, "").trim();
-  return { interpretation, summary };
+
+  const sectionMatch = raw.match(ACTION_SECTION);
+  const rows = sectionMatch ? sectionMatch[1].split("\n").map((r) => r.trim()).filter(Boolean) : [];
+
+  let actions: ActionOptions | null = null;
+  let action: string | null = null;
+  if (rows.some((r) => r.startsWith("쉬운 것:") || r.startsWith("조금 더:"))) {
+    actions = { easy: lineAfter(rows, "쉬운 것:", opts.previousAction), more: lineAfter(rows, "조금 더:", opts.previousAction) };
+    action = actions.easy ?? actions.more;
+  } else if (rows[0] && isSafeAction(rows[0])) {
+    action = rows[0];
+  }
+
+  // A drafts-only reply may skip the heading and start at the labelled lines.
+  const bare = /^\s*가볍게:/.test(raw) ? `### 보낼 메시지\n${raw}` : raw;
+  const draftMatch = bare.match(DRAFT_SECTION);
+  const draftRows = draftMatch ? draftMatch[1].split("\n").map((r) => r.trim()).filter(Boolean) : [];
+  const draftLine = (label: string) => {
+    const row = draftRows.find((r) => r.startsWith(label));
+    const text = row ? row.slice(label.length).trim() : "";
+    return text || null;
+  };
+  // Three drafts that open with the same word read as one message; keep the first.
+  const firstWord = (text: string | null) => (text ? text.split(/[\s?!.,]/)[0] : "");
+  const seen = new Set<string>();
+  const distinct = (text: string | null) => {
+    if (!text) return null;
+    const word = firstWord(text);
+    if (seen.has(word)) return null;
+    seen.add(word);
+    return text;
+  };
+  const drafts = draftMatch
+    ? { light: distinct(draftLine("가볍게:")), normal: distinct(draftLine("보통:")), honest: distinct(draftLine("솔직하게:")) }
+    : null;
+
+  const interpretation = raw
+    .replace(/###\s*한줄 요약\s*\n.+/, "")
+    .replace(ACTION_SECTION, "")
+    .replace(DRAFT_SECTION, "").replace(/^\s*가볍게:[\s\S]*$/, "")
+    .trim();
+
+  return { interpretation, summary, action, actions, drafts };
 }
 
 export interface GuardResult {
@@ -245,10 +415,11 @@ const REQUIRED_SECTIONS = {
   full: ["과거 해석", "현재 해석", "미래 해석", "종합 조언", "한줄 요약"],
   // D-v1 summary mode: per-position text is static on the client
   summary: ["종합 조언", "한줄 요약"],
+  drafts: ["보낼 메시지"],
 };
 const FORBIDDEN_WORDS = ["죽음을 맞이", "파멸", "절망적", "최악의"];
 
-export function validateResponse(raw: string, mode: "full" | "summary" = "full"): GuardResult {
+export function validateResponse(raw: string, mode: "full" | "summary" | "drafts" = "full"): GuardResult {
   const failures: string[] = [];
   for (const section of REQUIRED_SECTIONS[mode]) {
     if (!raw.includes(section)) failures.push(`missing_section:${section}`);
@@ -259,4 +430,66 @@ export function validateResponse(raw: string, mode: "full" | "summary" = "full")
     if (raw.includes(word)) failures.push(`forbidden_word:${word}`);
   }
   return { pass: failures.length === 0, failures };
+}
+
+// Loop 10: the verdict comes from the cards (code), not from the model, so the same cards always give the same answer.
+export function buildVerdictSection(request: ReadingRequest, cards: TarotCard[]): string {
+  if (!verdictApplies(request.themeId)) return "";
+  const { verdict, risks, drivers } = computeVerdict(request.cards);
+  const label = VERDICT_LABELS[verdict];
+  const riskNames = risks
+    .map((id) => cards.find((c) => c.id === id)?.nameKo)
+    .filter(Boolean)
+    .join(", ");
+  const driverText = drivers
+    .map((id) => {
+      const card = cards.find((c) => c.id === id);
+      const drawn = request.cards.find((d) => d.cardId === id);
+      if (!card || !drawn) return "";
+      const keyword = (drawn.isReversed ? card.meaningReversed : card.meaningUpright).split(",")[0].trim();
+      return `${card.nameKo}(${drawn.isReversed ? "역방향" : "정방향"}, ${keyword})`;
+    })
+    .filter(Boolean)
+    .join(", ");
+  const riskLine = riskNames ? `\n- 위험으로 이름을 불러 말할 카드: ${riskNames}. 이 카드가 무엇을 조심하라는지 종합 조언에서 한 문장으로 짚으세요.` : "";
+  return `## 카드가 정한 결론\n- 결론: ${label}\n- 근거 카드: ${driverText}\n- 종합 조언의 첫 문장은 반드시 "${label}."로 시작하세요. 두 번째 문장에서 사용자의 고민을 한 구절로 되돌려 말하세요. 이어서 두 근거 카드의 이름과 키워드를 그대로 넣어 왜 이 결론인지 설명하세요.\n- 결론을 흐리지 마세요. 양쪽을 다 고려하라는 말, "상황에 따라 다르다"는 말, 다른 카드를 들어 결론을 뒤집는 말은 쓰지 마세요.${riskLine}\n\n`;
+}
+
+// Loop 11: my day master and today's relation, so the same cards give a reason that fits this person.
+const STEM_ELEMENT: Record<string, string> = { 갑: "목", 을: "목", 병: "화", 정: "화", 무: "토", 기: "토", 경: "금", 신: "금", 임: "수", 계: "수" };
+export function buildSajuSection(saju?: { dayMaster: string; todayTenGod: string }): string {
+  if (!saju) return "";
+  return `## 나의 사주(참고)\n- 일간: ${saju.dayMaster}(${STEM_ELEMENT[saju.dayMaster] ?? ""})\n- 오늘 일진과의 관계: ${saju.todayTenGod}\n- 종합 조언에서 이유를 설명할 때 한 문장만 이 사주를 들어 말하세요. 결론은 바꾸지 마세요.\n\n`;
+}
+
+// Loop 14: base reading rules (no card names, two-sided, reflective, soften reversed cards) contradict a firm,
+// card-named verdict, so decision readings drop them and ask the user's own concern as the question.
+const DECISION_DROP_LINES = [
+  "카드 이름이나 점술 용어를 언급하지 마세요",
+  "양면 진술",
+  "성찰을 유도하세요",
+  "역방향 카드는 위기가 아니라",
+  "완전한 부정이나 절망적 표현",
+  "주의가 필요한 부분이지만, 성장의 기회이기도 합니다",
+];
+export function toDecisionPrompt(prompt: string, concern?: string): string {
+  let out = prompt
+    .split("\n")
+    .filter((line) => !DECISION_DROP_LINES.some((d) => line.includes(d)))
+    .join("\n")
+    .replace("종합 조언의 첫 문장에서 이 상황을 한 번 짚어 공감하고, ", "")
+    .replace(" 카드 해석을 질문에 대한 답처럼 바꾸지는 마세요.", "")
+    .replace("기본 규칙:\n", "기본 규칙:\n- 이 고민은 카드가 결론을 정했습니다. 근거 카드의 이름은 말해도 되고, 해야 할 것은 \"~하세요\"로 분명히 말하세요.\n");
+  if (concern) out = out.replace(/^- 질문: .*$/m, `- 질문: ${concern}`);
+  return out;
+}
+
+// Loop 15: the picked chips, so the cards are tied to the people and things in this situation.
+export function buildContextSection(context?: { situation?: string; want?: string; detail?: string }): string {
+  if (!context || (!context.situation && !context.want)) return "";
+  const lines = [
+    context.situation ? `- 지금 상황: ${context.situation}${context.detail ? ` (${context.detail})` : ""}` : "",
+    context.want ? `- 바라는 결과: ${context.want}` : "",
+  ].filter(Boolean);
+  return `## 고민 맥락\n${lines.join("\n")}\n- 종합 조언에서 근거 카드를 이 상황 속 사람이나 일에 붙여 말하세요(예: "이 카드는 지금 받은 제안의 조건을 뜻해요"). "지금 할 행동"의 행동에는 누구에게, 언제를 넣으세요.\n\n`;
 }

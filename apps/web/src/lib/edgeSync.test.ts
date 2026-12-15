@@ -33,6 +33,19 @@ describe("Edge Function shared module", () => {
     }
   });
 
+  it("builds the same follow-up prompt with concern and previous check-in", () => {
+    const request = {
+      themeId: THEMES[0].id,
+      cards,
+      mode: "summary" as const,
+      concern: "야근이 많아 지침",
+      previous: { action: "차 마시기", status: "failed" as const, note: "시간이 없었어요" },
+    };
+    expect(edge.buildPrompt(request, edge.TAROT_CARDS, edge.THREE_CARD_SPREAD)).toBe(
+      buildPrompt(request, TAROT_CARDS, THREE_CARD_SPREAD),
+    );
+  });
+
   it("guards a summary response the same way as packages/shared", () => {
     expect(edge.validateResponse(SUMMARY_TEXT, "summary")).toEqual(
       validateResponse(SUMMARY_TEXT, "summary"),
@@ -53,5 +66,54 @@ describe("validateResponse by mode", () => {
     expect(validateResponse(`${SUMMARY_TEXT} 최악의`, "summary").failures).toContain(
       "forbidden_word:최악의",
     );
+  });
+});
+
+describe("local proxy copy", () => {
+  it("embeds the same summary format as packages/shared", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const { SUMMARY_FORMAT } = await import("@shared/prompts/v2-summary");
+    const proxy = readFileSync(resolve(__dirname, "../../../../scripts/local-proxy.mjs"), "utf8");
+    expect(proxy).toContain(SUMMARY_FORMAT);
+  });
+});
+
+describe("local proxy previous context", () => {
+  it("builds the previous check-in section like packages/shared", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const proxy = readFileSync(resolve(__dirname, "../../../../scripts/local-proxy.mjs"), "utf8");
+    expect(proxy).toContain("## 지난번 이야기");
+    expect(proxy).toContain("buildPreviousSection(request.previous)");
+    expect(proxy).toMatch(/localBuildPrompt\(\{[^}]*previous/);
+    expect(proxy).toContain("buildConcernSection(request.concern)");
+    expect(proxy).toContain("그대로 인용");
+  });
+});
+
+import { computeVerdict as sharedVerdict } from "@tarot-saju/shared";
+
+describe("Edge verdict copy", () => {
+  it("gives the same verdict as packages/shared for every card and direction", () => {
+    for (let a = 0; a < 22; a++) {
+      for (const rev of [false, true]) {
+        const cards: DrawnCard[] = [
+          { cardId: a, positionIndex: 0, isReversed: rev },
+          { cardId: (a + 7) % 22, positionIndex: 1, isReversed: !rev },
+          { cardId: (a + 13) % 22, positionIndex: 2, isReversed: rev },
+        ];
+        expect(edge.computeVerdict(cards)).toEqual(sharedVerdict(cards));
+      }
+    }
+  });
+});
+
+import { CONTEXT_CHIPS as sharedChips } from "@tarot-saju/shared";
+import { CONTEXT_CHIPS as edgeChips } from "../../../../supabase/functions/_shared/contextChips.ts";
+
+describe("Edge context chips copy", () => {
+  it("matches packages/shared", () => {
+    expect(edgeChips).toEqual(sharedChips);
   });
 });

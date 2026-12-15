@@ -102,3 +102,40 @@ describe("useHistoryStore", () => {
     expect(useHistoryStore.getState().getResult("dup")?.summary).toBe("updated");
   });
 });
+
+describe("setCheckin", () => {
+  beforeEach(() => useHistoryStore.getState().clear());
+  it("stores the check-in on the matching result only", () => {
+    const store = useHistoryStore.getState();
+    store.addResult(makeResult("id1"));
+    store.addResult(makeResult("id2"));
+    const checkin = { status: "done" as const, note: "연락함", updatedAt: "2026-12-15T00:00:00Z" };
+    useHistoryStore.getState().setCheckin("id1", checkin);
+    expect(useHistoryStore.getState().getResult("id1")?.checkin).toEqual(checkin);
+    expect(useHistoryStore.getState().getResult("id2")?.checkin).toBeUndefined();
+  });
+});
+
+describe("getPendingCheckin", () => {
+  beforeEach(() => useHistoryStore.getState().clear());
+  it("returns the newest result with an action and no check-in", () => {
+    const s = useHistoryStore.getState();
+    s.addResult(makeResult("old", { action: "예전 행동" }));
+    s.addResult(makeResult("plain"));
+    s.addResult(makeResult("done", { action: "끝난 행동", checkin: { status: "done", note: "", updatedAt: "2026-12-15T00:00:00Z" } }));
+    expect(useHistoryStore.getState().getPendingCheckin()?.id).toBe("old");
+  });
+  it("returns undefined when nothing is pending", () => {
+    useHistoryStore.getState().addResult(makeResult("plain"));
+    expect(useHistoryStore.getState().getPendingCheckin()).toBeUndefined();
+  });
+});
+
+describe("setAction", () => {
+  beforeEach(() => useHistoryStore.getState().clear());
+  it("replaces the chosen action on one result", () => {
+    useHistoryStore.getState().addResult(makeResult("a", { action: "쉬운 행동" }));
+    useHistoryStore.getState().setAction("a", "조금 더 행동");
+    expect(useHistoryStore.getState().getResult("a")?.action).toBe("조금 더 행동");
+  });
+});
