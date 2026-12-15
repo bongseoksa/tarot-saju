@@ -20,7 +20,7 @@ const HELPLINES: Record<CrisisKind, { tel: string; label: string }[]> = {
 const MESSAGE = "지금 같이 있어 줘";
 
 /** Shown instead of the reading. No ads, sharing or "draw again" here, and nothing is tracked. */
-export function CrisisNotice({ kind }: { kind: CrisisKind }) {
+export function CrisisNotice({ kind, onBack }: { kind: CrisisKind; onBack: () => void }) {
   const [copied, setCopied] = useState(false);
 
   return (
@@ -50,7 +50,10 @@ export function CrisisNotice({ kind }: { kind: CrisisKind }) {
       >
         {copied ? "복사했습니다" : `"${MESSAGE}" 복사`}
       </button>
-      <Link to="/" className="mt-4 block py-2 text-center text-sm text-on-surface-variant underline">
+      <button type="button" onClick={onBack} className="mt-4 block w-full py-2 text-center text-sm text-on-surface-variant underline">
+        다시 적기
+      </button>
+      <Link to="/" className="block py-2 text-center text-sm text-on-surface-variant underline">
         닫기
       </Link>
     </section>

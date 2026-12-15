@@ -14,6 +14,8 @@ import { useBirthStore } from "@/stores/useBirthStore";
 const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
 const CONCERN = "요즘 걸리는 게 있나요? (선택)";
 const LAST = "상대가 마지막으로 보낸 말 (선택)";
+const draw = () => { for (const b of screen.getAllByRole("button", { name: /카드 선택/ }).slice(0, 3)) fireEvent.click(b); };
+const press = (name: RegExp | string) => fireEvent.click(screen.getByRole("button", { name }));
 const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
 const events = (name: string) => (window.dataLayer ?? []).filter((e) => e.event === name);
 const cards = [
@@ -35,6 +37,8 @@ describe("crisis wording stops the reading", () => {
   it.each([[CONCERN, "109"], [LAST, "109"]])("replaces the draw with help (%s)", (field, number) => {
     at("/reading/love-heart");
     type(screen.getByPlaceholderText(field), "죽고 싶다는 생각이 들어요");
+    draw();
+    press(/점 보기/);
     expect(screen.getByText("지금은 풀이를 멈추겠습니다.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: new RegExp(number) })).toHaveAttribute("href", `tel:${number}`);
     expect(screen.queryByRole("button", { name: /점 보기/ })).toBeNull();
@@ -44,12 +48,25 @@ describe("crisis wording stops the reading", () => {
   it("offers the violence helpline for violence", () => {
     at("/reading/love-heart");
     type(screen.getByPlaceholderText(CONCERN), "남편이 때렸어요");
+    draw();
+    press(/점 보기/);
     expect(screen.getByRole("link", { name: /1366/ })).toHaveAttribute("href", "tel:1366");
+  });
+  it("does not interrupt typing, and lets the user go back to the text", () => {
+    at("/reading/love-heart");
+    type(screen.getByPlaceholderText(CONCERN), "회사 때려");
+    expect(screen.queryByText("지금은 풀이를 멈추겠습니다.")).toBeNull();
+    draw();
+    press(/점 보기/);
+    press("다시 적기");
+    expect(screen.getByPlaceholderText(CONCERN)).toHaveValue("회사 때려");
   });
   it("does not save a check-in note with crisis wording", () => {
     const onSave = vi.fn();
     render(<MemoryRouter><CheckinCard onSave={onSave} action="산책" onContinue={() => {}} /></MemoryRouter>);
     type(screen.getByPlaceholderText("어땠는지 한 줄로 남겨 주세요"), "살고 싶지 않아요");
+    press("안 됐어요");
+    press("저장");
     expect(screen.getByText("지금은 풀이를 멈추겠습니다.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "저장" })).toBeNull();
     expect(onSave).not.toHaveBeenCalled();
